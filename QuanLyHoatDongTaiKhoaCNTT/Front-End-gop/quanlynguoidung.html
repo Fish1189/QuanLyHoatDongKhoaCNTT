@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Người Dùng</title>
+  <link rel="stylesheet" href="/css/quanlynguoidung.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400; 700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.min.js"></script>
+</head>
+
+<script src="/javascript/admin_authorize.js"></script>
+
+<div id="overlay"></div>
+
+<body>
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <img src="/img/logohuit.png" alt="Logo HUIT" />
+        <span class="logo-text">HUIT - Trường Đại Học Công Thương</span>
+      </div>
+      <nav class="header-nav">
+        <ul>
+          <li><a href="#" id="thongBaoLink">🔔 Thông báo</a></li>
+          <li><a href="/lichcongtac.html" id="lichCongTacLink">📅 Lịch công tác</a></li>
+          <li><a href="#" id="hopThuLink">📬 Hộp thư</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="avatar-container">
+      <img src="/img/avatar.jpg" alt="Avatar" class="avatar" id="avatar" />
+      <div class="avatar-dropdown" id="avatarDropdown">
+        <ul>
+          <li><a href="#" id="thongTinTaiKhoanLink">Thông tin tài khoản</a></li>
+          <li><a href="#" data-action="change-password">Đổi mật khẩu</a></li>
+          <li><a href="#" id="logout">Đăng xuất</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <div class="hamburger" id="hamburger">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+
+  <aside class="sidebar" id="sidebar">
+    <ul>
+      <li><a href="#" id="trangChuLink">🏠 Trang chủ</a></li>
+      <li><a href="/thongbao.html">🔔 Thông báo</a></li>
+      <li><a href="/lichcongtac.html">📅 Lịch công tác</a></li>
+      <li>
+        <a href="#" id="hopThuLink" style="position: relative;">
+          📬 Hộp thư
+          <span id="unreadBadge" style="position: absolute; top: -8px; right: -12px; background: red; color: white; border-radius: 50%; padding: 2px 6px; font-size: 12px; display: none;">0</span>
+        </a>
+      </li>      
+      <li class="has-submenu">
+        <a href="#">🗂️ Quản lý công việc</a>
+        <ul class="submenu">
+          <li><a href="#" id="duyetDeXuat">Duyệt đề xuất</a></li>
+          <li><a href="#" id="quanLyCongViec">Quản lý công việc</a></li>
+          <li><a href="#" id="phanCongCongViec">Phân công công việc</a></li>
+        </ul>
+      </li>
+      <li class="has-submenu">
+        <a href="#">Quản Lý</a>
+      <ul class="submenu">
+      <li><a href="/quanlynguoidung.html">👤 Quản Lý Người Dùng</a></li>
+      <li><a href="/quanlythongbao.html">🔔🔔 Quản Lý Thông Báo</a></li>
+      <li><a href="/quanlylichcongtac.html">📆 Quản lý lịch công tác</a></li>
+      <li><a href="/quanlydanhmuc.html">📂 Quản Lý danh mục</a></li>
+      </ul>
+      </li>
+    </ul>
+  </aside>
+
+  <main>
+    </div>
+    <div class="container mt-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="input-group w-50">
+          <input type="text" id="searchBox" class="form-control" placeholder="Tìm theo tên hoặc email...">
+        </div>
+        <!-- Bộ lọc -->
+        <div class="d-flex gap-2">
+          <select id="filterDonVi" class="form-select ">
+            <option value="">-- Đơn vị --</option>
+          </select>
+          <select id="filterBoMon" class="form-select">
+            <option value="">-- Bộ môn --</option>
+          </select>
+          <select id="filterVaiTro" class="form-select">
+            <option value="">-- Vai trò --</option>
+          </select>
+          <select id="filterTrangThai" class="form-select">
+            <option value="">-- Trạng thái --</option>
+          </select>
+          <button class="btn btn-secondary me-2 form-control" id="resetFilterBtn">Xóa bộ lọc</button>
+          <button class="btn btn-success me-2 form-control" id="exportCsvBtn">Xuất CSV</button>
+        </div>
+      </div>
+    </div>
+    <table class="table table-bordered table-hover" id="userTable">
+      <thead class="table-light">
+        <tr>
+          <th>STT</th>
+          <th>Mã người dùng</th>
+          <th>Họ tên</th>
+          <th>SĐT</th>
+          <th>Email</th>
+          <th>CCCD</th>
+          <th>Ngày sinh</th>
+          <th>Giới tính</th>
+          <th>Đơn vị</th>
+          <th>Bộ môn</th>
+          <th>Vai trò</th>
+          <th>Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody">
+        <!-- Dữ liệu người dùng sẽ được render tại đây -->
+      </tbody>
+    </table>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addUserModal">Thêm người dùng</button>
+    <nav aria-label="Page navigation" class="mt-4">
+      <ul class="pagination justify-content-center" id="pagination">
+        <!-- Các nút phân trang sẽ được render ở đây -->
+      </ul>
+    </nav>
+  </main>
+
+  <!-- Modal xác nhận -->
+  <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static"
+    data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Xác nhận</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body" id="confirmActionModalBody">
+          Bạn có chắc chắn thực hiện hành động này không?
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="confirmYesBtn">Xác nhận</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ <!-- Modal thông báo chung bạn đã có sẵn -->
+  <div class="modal fade" id="messageModal" tabindex="-1" aria-labelledby="messageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="messageModalLabel">Thông báo</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body" id="messageModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Modal thêm người dùng -->
+  <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="addUserModalLabel">Thêm người dùng mới</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addUserForm">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label>Họ tên</label>
+                <input type="text" class="form-control" name="HoTen" required>
+              </div>
+              <div class="col-md-6">
+                <label>Số điện thoại</label>
+                <input type="text" class="form-control" name="SoDienThoai">
+              </div>
+              <div class="col-md-6">
+                <label>Email</label>
+                <input type="email" class="form-control" name="Email" required>
+              </div>
+              <div class="col-md-6">
+                <label>CCCD</label>
+                <input type="text" class="form-control" name="CCCD" required>
+              </div>
+             <div class="col-md-6">
+                <label>Ngày sinh</label>
+                <input type="date" class="form-control" name="NgaySinh" required>
+              </div>
+              <div class="col-md-6">
+                <label>Đơn vị</label>
+                <select class="form-control" name="MaDonVi" id="selectMaDonVi" required>
+                  <option value="">-- Chọn đơn vị --</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label>Bộ môn</label>
+                <select class="form-control" name="MaBoMon" id="selectMaBoMon" required>
+                  <option value="">-- Chọn bộ môn --</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label>Vai trò</label>
+                <select class="form-control" name="MaVaiTro" id="selectMaVaiTro" required>
+                  <option value="">-- Chọn vai trò --</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label>Trạng thái tài khoản</label>
+                <select class="form-control" name="TrangThaiTaiKhoan">
+                  <option value="Đang hoạt động">Đang hoạt động</option>
+                  <option value="Bị khóa">Bị khóa</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label>Giới tính</label>
+                <select class="form-control" name="GioiTinh">
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label>Mật khẩu</label>
+                <input type="password" class="form-control" name="MatKhau" required>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" class="btn btn-primary" id="btnSaveUser">Lưu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+ 
+
+<!-- Modal hiển thị thông tin người dùng -->
+<div class="modal fade" id="userDetailModal" tabindex="-1" aria-labelledby="userDetailModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="userDetailModalLabel">Thông tin người dùng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-bordered">
+          <tbody id="userDetailTableBody">
+            <!-- Dữ liệu người dùng sẽ được render ở đây -->
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button id="btnUpdateUser" class="btn btn-primary">Cập nhật thông tin</button>
+        <button id="btnToggleStatus" class="btn btn-warning">Thay đổi trạng thái</button>
+        <button id="btnResetPassword" class="btn btn-danger">Reset mật khẩu</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal cập nhật thông tin người dùng -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editUserModalLabel">Cập nhật thông tin người dùng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editMaNguoiDung" />
+        <div class="mb-3">
+          <label for="editHoTen" class="form-label">Họ tên</label>
+          <input type="text" id="editHoTen" class="form-control" />
+        </div>
+        <div class="mb-3">
+          <label for="editSoDienThoai" class="form-label">Số điện thoại</label>
+          <input type="text" id="editSoDienThoai" class="form-control" />
+        </div>
+        <div class="mb-3">
+          <label for="editEmail" class="form-label">Email</label>
+          <input type="email" id="editEmail" class="form-control" />
+        </div>
+        <div class="mb-3">
+          <label for="editCCCD" class="form-label">CCCD</label>
+          <input type="text" id="editCCCD" class="form-control" />
+        </div>
+        <div class="mb-3">
+          <label for="editNgaySinh" class="form-label">Ngày sinh</label>
+          <input type="date" id="editNgaySinh" class="form-control" />
+        </div>
+        <div class="mb-3">
+          <label for="editGioiTinh" class="form-label">Giới tính</label>
+          <select id="editGioiTinh" class="form-select">
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="editMaDonVi" class="form-label">Đơn vị</label>
+          <select id="editMaDonVi" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label for="editMaBoMon" class="form-label">Bộ môn</label>
+          <select id="editMaBoMon" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label for="editMaVaiTro" class="form-label">Vai trò</label>
+          <select id="editMaVaiTro" class="form-select"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnSaveEditUser" class="btn btn-primary">Lưu</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+  <div id="userInfo">
+    <h2>Thông tin tài khoản</h2>
+    <p><strong>Họ tên:</strong> <span id="hoTen"></span></p>
+    <p><strong>Giới tính:</strong> <span id="gioiTinh"></span></p>
+    <p><strong>Số điện thoại:</strong> <span id="soDienThoai"></span></p>
+    <p><strong>Email:</strong> <span id="email"></span></p>
+    <p><strong>Ngày sinh:</strong> <span id="ngaySinh"></span></p>
+    <p><strong>CCCD:</strong> <span id="cccd"></span></p>
+    <p><strong>Đơn vị:</strong>
+      <span id="maDonVi"></span>
+      <select id="selectDonVi" style="display: none;"></select>
+    </p>
+    <p><strong>Bộ môn:</strong>
+      <span id="maBoMon"></span>
+      <select id="selectBoMon" style="display: none;"></select>
+    </p>
+    <p><strong>Vai trò:</strong>
+      <span id="maVaiTro"></span>
+      <select id="selectVaiTro" style="display: none;"></select>
+    </p>
+    <p><strong>Trạng thái tài khoản:</strong> <span id="trangThaiTaiKhoan"></span></p>
+
+    <button id="closeUserInfo">Đóng</button>
+    <button id="editButton">Chỉnh sửa</button>
+    <button id="updateButton" style="display: none;">Cập nhật</button>
+    <p id="updateMessage" style="color: green; display: none;">Cập nhật thành công!</p>
+  </div>
+
+
+  <!-- Modal để nhập email gửi OTP -->
+  <div id="otpModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeOtpModal">&times;</span>
+      <h3>Nhập email để nhận OTP</h3>
+      <input type="email" id="emailInput" placeholder="Nhập email của bạn" required />
+      <button id="sendOtpButton">Gửi OTP</button>
+      <div id="loading" class="loading" style="display:none;">Đang gửi OTP...</div>
+      <div id="otpSentMessage" style="display:none;">OTP đã được gửi thành công!</div>
+    </div>
+  </div>
+
+  <!-- Modal nhập OTP và mật khẩu mới -->
+  <div id="changePasswordModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeChangePasswordModal">&times;</span>
+      <h3>Đổi mật khẩu</h3>
+      <div class="form-group">
+        <input type="text" id="otpInput" placeholder="Nhập OTP" required />
+        <input type="password" id="newPassword" placeholder="Mật khẩu mới" required />
+        <input type="password" id="confirmPassword" placeholder="Nhập lại mật khẩu mới" required />
+        <button id="submitNewPasswordButton">Đổi mật khẩu</button>
+        <div id="passwordChangeMessage" style="display:none;">Mật khẩu đã được thay đổi thành công!</div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="logoutModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeModal">&times;</span>
+      <h3>Bạn có chắc chắn muốn đăng xuất?</h3>
+      <button id="confirmLogout">Đăng xuất</button>
+      <button id="cancelLogout">Hủy</button>
+    </div>
+  </div>
+
+
+
+</body>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/javascript/quanlynguoidung.js"></script>
+
+
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trang chủ trưởng bộ môn | HUIT</title>
+  <link rel="icon" href="/img/logohuit.png">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/home_tbm.css">
+  <script src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.min.js"></script>
+</head>
+<body>
+  <div id="overlay"></div>
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <img src="/img/logohuit.png" alt="Logo HUIT">
+        <span class="logo-text">HUIT - Trường Đại Học Công Thương</span>
+      </div>
+      <nav class="header-nav">
+        <ul>
+          <li><a href="#" id="thongBaoLink">🔔 Thông báo</a></li>
+          <li><a href="#" id="lichCongTacLink">📅 Lịch công tác</a></li>
+          <li>
+            <a href="#" id="hopThuLink" style="position: relative;">
+              📬 Hộp thư
+              <span id="unreadBadge" style="position: absolute; top: -8px; right: -12px; background: red; color: white; border-radius: 50%; padding: 2px 6px; font-size: 12px; display: none;">0</span>
+            </a>
+          </li>          
+        </ul>
+      </nav>
+    </div>
+    <div class="avatar-container">
+      <img src="/img/avatar.jpg" alt="Avatar" class="avatar" id="avatar">
+      <div class="avatar-dropdown" id="avatarDropdown">
+        <ul>
+          <li><a href="#" id="thongTinTaiKhoanLink">Thông tin tài khoản</a></li>
+          <li><a href="#" data-action="change-password">Đổi mật khẩu</a></li>
+          <li><a href="#" id="logout">Đăng xuất</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <div class="hamburger" id="hamburger">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <ul>
+      <li><a href="/home_tbm.html" class="nav-link" data-action="trangChu">🏠 Trang chủ</a></li>
+      <li><a href="/thongbao.html" class="nav-link" data-action="thongBao">🔔 Thông báo</a></li>
+      <li><a href="#" id="thongBaoHanhChinhLink">🔔 Thông báo hành chính</a></li>
+      <li><a href="/lichcongtac.html" class="nav-link" data-action="lichCongTac">📅 Lịch công tác</a></li>
+      <li>
+        <a href="#" id="hopThuLink" style="position: relative;">
+          📬 Hộp thư
+          <span id="unreadBadge" style="position: absolute; top: -8px; right: -12px; background: red; color: white; border-radius: 50%; padding: 2px 6px; font-size: 12px; display: none;">0</span>
+        </a>
+      </li> 
+      <li class="has-submenu">
+        <a href="#">🗂️ Quản lý công việc</a>
+        <ul class="submenu">
+          <li><a href="#" id="deXuatCongViec">Đề xuất công việc</a></li>
+          <li><a href="#" id="taoHoSo">Tạo hồ sơ giảng dạy</a></li>
+          <li><a href="#" id="btnShowProposals">Xem danh sách đề xuất</a></li>
+          <li><a href="#" id="duyetDeXuat">Duyệt đề xuất</a></li>
+          <li><a href="/BaoCaoTienDo.html">Báo cáo công việc</a></li>
+          <li><a href="/home_PCtbm.html">Phân công công việc</a></li>
+          <li><a href="/QuanLyCongViec.html">Quản lý công việc</a></li>
+        </ul>
+      </li>
+      <li><a href="#" class="nav-link" data-action="thongTinLienLac">📞 Thông tin liên lạc</a></li>
+      <li class="has-submenu"><a href="#">Quản Lý</a>
+      </li>
+    </ul>
+  </aside>
+
+  <main id="mainContent">
+    <h1>Xin chào!</h1>
+    <div class="card-grid">
+      <div class="card">
+        <h2>Tin tức</h2>
+        <p>Cập nhật thông tin mới nhất từ trường.</p>
+      </div>
+      <div class="card">
+        <h2>Cài đặt</h2>
+        <p>Tùy chỉnh thông tin tài khoản và hệ thống.</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="thuContainer" style="display: none;">
+    <div class="sidebar">
+      <a id="hopThuLink">📬 Hộp thư</a>
+    </div>
+    <div class="main-content" id="mailboxView">
+      <h2>📬 Hộp thư</h2>
+      <div class="search-bar">
+        <input type="text" id="searchEmail" placeholder="Tìm kiếm thư...">
+        <button onclick="timKiemThu()">🔍 Tìm</button>
+      </div>
+      <!-- Nút mở popup -->
+      <button id="composeButton" onclick="openCompose()" style="display: none;">Soạn thư</button>
+      <div class="thu-tabs">
+        <div class="thu-tab" data-tab="inbox">Thư đến</div>
+        <div class="thu-tab" data-tab="sent">Đã gửi</div>
+        <div class="thu-tab" data-tab="delete">Đã xóa</div>
+        <div class="thu-tab" data-tab="draft">Thư nháp</div>
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 10px;">
+          <input type="checkbox" id="selectAllCheckbox" title="Chọn tất cả" style="width: 18px; height: 18px; cursor: pointer;">
+          <button id="deleteButton" title="Xóa thư đã chọn"
+            style="display: none; background: none; border: none; cursor: pointer; font-size: 20px;">
+            🗑️
+          </button>
+        </div>        
+      </div>
+      <ul id="thuList" class="mail-list"></ul>
+      <ul id="thuListTimKiem" style="display: none;"></ul>
+    </div>
+  </div>  
+
+  <!-- Popup soạn thư -->
+  <div id="composePopup" class="compose-popup hidden">
+    <div class="compose-header">
+      <span>Soạn thư</span>
+      <div>
+        <button id="minimizeButton" onclick="minimizeCompose()">_</button>
+        <button id="closeButton">✖</button>
+      </div>
+    </div>
+    <form id="composeForm" class="compose-body" enctype="multipart/form-data">
+      <input type="text" id="nguoiNhan" placeholder="Email người nhận, cách nhau bởi dấu phẩy" required oninput="fetchEmailSuggestions()"/>
+       <div id="emailSuggestions" class="suggestions-box"></div>
+      <input type="text" id="tieuDe" placeholder="Tiêu đề" required />
+      <textarea id="noiDung" placeholder="Nội dung" required></textarea>
+      <input type="file" id="fileDinhKem" multiple />
+      <button type="submit">Gửi</button>
+    </form>
+  </div>
+
+
+  <div id="userInfo">
+    <h2>Thông tin tài khoản</h2>
+    <p><strong>Họ tên:</strong> <span id="hoTen"></span></p>
+    <p><strong>Giới tính:</strong> <span id="gioiTinh"></span></p>
+    <p><strong>Số điện thoại:</strong> <span id="soDienThoai"></span></p>
+    <p><strong>Email:</strong> <span id="email"></span></p>
+    <p><strong>Ngày sinh:</strong> <span id="ngaySinh"></span></p>
+    <p><strong>CCCD:</strong> <span id="cccd"></span></p>
+    <p><strong>Đơn vị:</strong>
+      <span id="maDonVi"></span>
+      <select id="selectDonVi" style="display: none;"></select>
+    </p>
+    <p><strong>Bộ môn:</strong>
+      <span id="maBoMon"></span>
+      <select id="selectBoMon" style="display: none;"></select>
+    </p>
+    <p><strong>Vai trò:</strong>
+      <span id="maVaiTro"></span>
+      <select id="selectVaiTro" style="display: none;"></select>
+    </p>
+    <p><strong>Trạng thái tài khoản:</strong> <span id="trangThaiTaiKhoan"></span></p>
+
+    <div id="buttonInforContainer" class="buttonInfo-container">
+      <button id="closeUserInfo">Đóng</button>
+      <button id="editButton">Chỉnh sửa</button>
+      <button id="updateButton" style="display: none;">Cập nhật</button>
+    </div>
+    <p id="updateMessage" style="color: green; display: none;">Cập nhật thành công!</p>
+  </div>
+
+  <div id="otpModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeOtpModal">×</span>
+      <h3>Nhập email để nhận OTP</h3>
+      <input type="email" id="emailInput" placeholder="Nhập email của bạn" required>
+      <button id="sendOtpButton">Gửi OTP</button>
+      <div id="loading" class="loading" style="display:none;">Đang gửi OTP...</div>
+      <div id="otpSentMessage" style="display:none;">OTP đã được gửi thành công!</div>
+    </div>
+  </div>
+
+  <div id="changePasswordModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeChangePasswordModal">×</span>
+      <h3>Đổi mật khẩu</h3>
+      <div class="form-group">
+        <input type="text" id="otpInput" placeholder="Nhập OTP" required>
+        <input type="password" id="newPassword" placeholder="Mật khẩu mới" required>
+        <input type="password" id="confirmPassword" placeholder="Nhập lại mật khẩu mới" required>
+        <button id="submitNewPasswordButton">Đổi mật khẩu</button>
+        <div id="passwordChangeMessage" style="display:none;">Mật khẩu đã được thay đổi thành công!</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="logoutModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeModal">×</span>
+      <h3>Bạn có chắc chắn muốn đăng xuất?</h3>
+      <button id="confirmLogout">Đăng xuất</button>
+      <button id="cancelLogout">Hủy</button>
+    </div>
+  </div>
+
+  <div id="mailOverlay" class="popup-overlay"></div>
+  <div id="mailDetailPopup" class="popup" style="display:none;">
+    <span class="close-btn" onclick="closeMailDetail()">&times;</span>
+    <h3>📩 Chi tiết thư</h3>
+    <p><span class="label">Người gửi:</span> <span id="popupNguoiGui"></span></p>
+    <p><span class="label">Đến:</span> <span id="popupNguoiNhan"></span></p>
+    <p><span class="label">Tiêu đề:</span> <span id="popupTieuDe"></span></p>
+    <p><span class="label">Nội dung:</span> <span id="popupNoiDung"></span></p>
+    <p><span class="label">File đính kèm:</span> <span id="popupTapTin"></span></p>
+    <p><span class="label">Ngày gửi:</span> <span id="popupNgayGui"></span></p>
+    <div class="popup-actions">
+      <button id="replyBtn">
+        <div class="icon-wrapper">
+          <!-- Icon Trả lời -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+              stroke-width="1.5" stroke="currentColor" class="icon">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M7.49 12 3.74 8.248m0 0 3.75-3.75m-3.75 3.75h16.5V19.5" />
+          </svg>
+          <span>Trả lời</span>
+        </div>
+      </button>
+
+      <button id="forwardBtn">
+        <div class="icon-wrapper">
+          <!-- Icon Chuyển tiếp -->
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+              stroke-width="1.5" stroke="currentColor" class="icon">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="m16.49 12 3.75-3.751m0 0-3.75-3.75m3.75 3.75H3.74V19.5" />
+          </svg>
+          <span>Chuyển tiếp</span>
+        </div>
+      </button>
+
+      <button id="continueDraftBtn" class="btn btn-primary hidden">Soạn tiếp</button>
+    </div>
+  </div>
+
+
+  <!-- Popup Tạo Đề Xuất -->
+<div id="deXuatPopup" class="modal" style="display: none;">
+  <div class="modal-content">
+    <span class="close" onclick="closeDeXuatPopup()">&times;</span>
+    <h2 class="modal-title">📝 Tạo đề xuất công việc</h2>
+    <form id="deXuatForm" class="form-grid">
+      <label for="tieuDeDeXuat">Tiêu đề:</label>
+      <input type="text" id="tieuDeDeXuat" required />
+
+      <label for="noiDungDeXuat">Nội dung:</label>
+      <textarea id="noiDungDeXuat" rows="4" required></textarea>
+
+      <label for="cap">Cấp duyệt:</label>
+      <select id="cap">
+        <option value="Khoa">Khoa</option>
+        <option value="Hệ thống thông tin">Bộ môn Hệ thống thông tin</option>
+        <option value="Công nghệ phần mền">Bộ môn Công nghệ phần mềm</option>
+        <option value="Khoa học dữ liệu">Bộ môn Khoa học dữ liệu</option>
+        <option value="Mạng máy tính">Bộ môn Mạng máy tính</option>
+      </select>
+
+      <label for="truongNhom">Trưởng nhóm:</label>
+      <select id="truongNhom"></select>
+
+      <label>Thành viên nhóm:</label>
+      <div id="thanhVienContainer" class="thanhVienGroup">
+        <div class="thanhVienRow">
+          <select class="thanhVienSelect"></select>
+          <button type="button" onclick="removeThanhVien(this)" class="remove-btn">➖</button>
+        </div>
+      </div>
+      <button type="button" onclick="addThanhVien()" class="add-btn">➕ Thêm thành viên</button>
+
+      <div class="form-actions">
+        <button type="submit" class="submit-btn">Gửi đề xuất</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Popup Tạo Đề Xuất Hồ Sơ -->
+<div id="deXuatHoSoPopup" class="modal" style="display: none;">
+  <div class="modal-content">
+    <span class="close" onclick="closeDeXuatHoSoPopup()">&times;</span>
+    <h2 class="modal-title">📂 Tạo đề xuất hồ sơ</h2>
+    <form id="deXuatHoSoForm" enctype="multipart/form-data">
+      <label for="tieuDeHoSo">Tiêu đề:</label>
+      <input type="text" id="tieuDeHoSo" required />
+
+      <label for="noiDungHoSo">Nội dung:</label>
+      <textarea id="noiDungHoSo" rows="4" required style="resize: none;"></textarea>
+
+      <label for="capHoSo">Cấp duyệt:</label>
+      <select id="capHoSo">
+        <option value="Khoa">Khoa</option>
+        <option value="Hệ thống thông tin">Bộ môn Hệ thống thông tin</option>
+        <option value="Công nghệ phần mền">Bộ môn Công nghệ phần mềm</option>
+        <option value="Khoa học dữ liệu">Bộ môn Khoa học dữ liệu</option>
+        <option value="Mạng máy tính">Bộ môn Mạng máy tính</option>
+      </select>
+
+      <label for="tapTinHoSo">Tệp đính kèm:</label>
+      <input type="file" id="tapTinHoSo" name="TapTinDinhKem" required multiple/>
+      <small id="fileNameHint" style="color: gray;">Chưa chọn file</small>
+
+      <div class="form-actions">
+        <button type="submit" class="submit-btn">Gửi hồ sơ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Phần danh sách đề xuất -->
+<div id="proposalPanel" style="display: none;">
+  <div>
+    <ul class="tab">
+      <li><button class="tablinks active" onclick="openTab(event, 'tabJobs')">Đề xuất công việc</button></li>
+      <li><button class="tablinks" onclick="openTab(event, 'tabProfiles')">Đề xuất hồ sơ</button></li>
+    </ul>
+  </div>
+
+  <!-- Tab: Công việc -->
+  <div id="tabJobs" class="tabcontent" style="display: block;">
+    <select id="jobStatusFilter">
+      <option value="tat-ca">Tất cả</option>
+      <option value="cho-duyet">Chờ duyệt</option>
+      <option value="da-duyet">Đã duyệt</option>
+      <option value="tu-choi">Từ chối</option>
+    </select>
+    <div id="jobProposalList">Đang tải...</div>
+  </div>
+
+  <!-- Tab: Hồ sơ -->
+  <div id="tabProfiles" class="tabcontent" style="display: none;">
+    <select id="profileStatusFilter">
+      <option value="tat-ca">Tất cả</option>
+      <option value="cho-duyet">Chờ duyệt</option>
+      <option value="da-duyet">Đã duyệt</option>
+      <option value="tu-choi">Từ chối</option>
+    </select>
+    <div id="profileProposalList">Đang tải...</div>
+  </div>
+</div>
+
+<!-- Popup chi tiết -->
+<div id="detailModal" class="modal hidden" style="display: none;">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <div id="modalDetailContent">Đang tải...</div>
+  </div>
+</div>
+
+<!-- -----------------------------------------------------DUYỆT ĐỀ XUẤT------------------------------------------------------- -->
+ <div id="approvalPanel" style="display: none;">
+    <div class="tab">
+      <button class="tablinks active" onclick="openApprovalTab(event, 'approvalJobs')">Duyệt đề xuất công việc</button>
+      <button class="tablinks" onclick="openApprovalTab(event, 'approvalProfiles')">Duyệt đề xuất hồ sơ</button>
+    </div>
+
+    <div id="approvalJobs" class="tabcontent" style="display: block;">
+      <select id="jobApprovalFilter">
+        <option value="tat-ca" selected>Tất cả</option>
+        <option value="da-duyet">Đã duyệt</option>
+        <option value="tu-choi">Từ chối</option>
+        <option value="cho-duyet">Chờ duyệt</option>
+      </select>
+      <table id="jobApprovalTable">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Mã đề xuất</th>
+            <th>Tiêu đề</th>
+            <th>Cấp</th>
+            <th>Ngày gửi</th>
+            <th>Người gửi</th>
+            <th>Xem chi tiết</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody id="jobApprovalBody"></tbody>
+      </table>
+    </div>
+
+    <div id="approvalProfiles" class="tabcontent" style="display: none;">
+      <select id="profileApprovalFilter">
+        <option value="tat-ca" selected>Tất cả</option>
+        <option value="da-duyet">Đã duyệt</option>
+        <option value="tu-choi">Từ chối</option>
+        <option value="cho-duyet">Chờ duyệt</option>
+      </select>
+      <table id="profileApprovalTable">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Mã đề xuất</th>
+            <th>Tiêu đề</th>
+            <th>Cấp</th>
+            <th>Ngày gửi</th>
+            <th>Người gửi</th>
+            <th>Xem chi tiết</th>
+            <th>Hành động</th>
+          </tr>
+        </thead>
+        <tbody id="profileApprovalBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="approvalDetailModal" class="modal hidden" style="display: none;">
+    <div class="modal-content">
+      <span class="close" onclick="closeApprovalModal()">×</span>
+      <div id="approvalDetailContent">Đang tải...</div>
+    </div>
+  </div>
+
+  <!-- Thông báo hành chính -->
+<div id="thongBaoHanhChinhContainer" style="display: none; padding: 20px;">
+  <h2>📢 Danh sách thông báo hành chính</h2>
+
+
+  <div style="margin-bottom: 1rem;">
+    <label for="loaiThongBaoSelect"><strong>Lọc theo loại:</strong></label>
+    <select id="loaiThongBaoSelect">
+      <option value="tat-ca">Tất cả</option>
+      <option value="thong-bao">Thông báo</option>
+      <option value="ke-hoach">Kế hoạch</option>
+      <option value="quy-che">Quy chế</option>
+      <option value="quyet-dinh">Quyết định</option>
+    </select>
+  </div>
+
+  
+  <table id="thongBaoTable" class="styled-table">
+    <thead>
+      <tr>
+        <th>STT</th>
+        <th>Tiêu đề</th>
+        <th>Xem file</th>
+        <th>Ngày gửi</th>
+        <th>Xem chi tiết</th>
+      </tr>
+    </thead>
+    <tbody id="thongBaoTableBody"></tbody>
+  </table>
+</div>
+
+<table class="styled-table">...</table>
+
+<!-- Phân trang -->
+<div id="paginationContainer" style="margin-top: 20px; text-align: center;"></div>
+
+
+<!-- Popup -->
+<div id="popupThongBaoHanhChinh" style="display: none;">
+  <div class="popup-content-tb">
+    <span class="close-btn-tb">&times;</span>
+
+    <div id="popupTBHC"></div>
+  </div>
+</div>
+
+  <script>
+    document.getElementById("searchEmail").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        const tab = document.querySelector(".thu-tab.active")?.dataset.tab || "inbox";
+        loadMailbox(tab);
+      }
+    });
+  </script>
+
+  <script src="/javascript/home_tbm.js"></script>
+</body>
+</html>

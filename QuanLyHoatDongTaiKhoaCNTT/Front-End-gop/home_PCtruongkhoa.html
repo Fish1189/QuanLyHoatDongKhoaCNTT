@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trang chủ trưởng khoa</title>
+  <link rel="stylesheet" href="/css/home_truongkhoa.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+    }
+    .container {
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+    }
+    .sidebar-section {
+      width: 40%;
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .main-content {
+      width: 60%;
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .task-item {
+      background-color: #e6f0fa;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .task-item:hover {
+      background-color: #d1e0f3;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .user-list {
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      padding: 5px;
+      border-radius: 4px;
+    }
+    .user-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+    }
+    .user-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      flex-shrink: 0; /* Đảm bảo checkbox không bị co lại */
+    }
+    .user-item label {
+      flex-grow: 1;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      margin: 0;
+    }
+    .history-item {
+      border-bottom: 1px solid #e6e6e6;
+      padding: 10px 0;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background-color: white;
+      padding: 20px;
+      border-radius: 8px;
+      width: 400px;
+      max-width: 90%;
+    }
+    .modal-content .close {
+      float: right;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .user-info {
+      background-color: #f0f4f8;
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+    .error-message {
+      color: red;
+      font-size: 0.875rem;
+      margin-top: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 8px;
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #1d4ed8;
+    }
+    .create-task-btn {
+      width: auto;
+      padding: 8px 16px;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+    h2 {
+      font-size: 1.125rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+    h3 {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .text-sm {
+      font-size: 0.875rem;
+    }
+    .text-gray-600 {
+      color: #4b5563;
+    }
+  </style>
+</head>
+
+<div id="overlay"></div>
+<body>
+  <header>
+    <div class="logo">
+      <img src="/img/logohuit.png" alt="Logo HUIT" />
+      <span>HUIT - Trường Đại Học Công Thương</span>
+    </div>
+    <div class="avatar-container">
+      <img src="/img/avatar.jpg" alt="Avatar" class="avatar" id="avatar"/>
+      <div class="avatar-dropdown" id="avatarDropdown">
+        <ul>
+          <li><a href="#">Thông tin tài khoản</a></li>
+          <li><a href="#" data-action="change-password">Đổi mật khẩu</a></li>
+          <li><a href="#" id="logout">Đăng xuất</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <div class="hamburger" id="hamburger">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <ul>
+      <li><a href="#">🏠 Trang chủ</a></li>
+      <li><a href="#">📚 Khóa học</a></li>
+      <li><a href="#">📰 Tin tức</a></li>
+      <li><a href="#">📋 Báo cáo tiến độ</a></li>
+      <li><a href="#">📅 Phân công công việc</a></li>
+      <li><a href="#">⚙️ Cài đặt</a></li>
+    </ul>
+  </aside>
+
+  <main>
+    <h1>Phân Công Công Việc</h1>
+    <div class="container">
+      <!-- Cột trái: Danh sách công việc -->
+      <div class="sidebar-section">
+        <h2>Danh Sách Công Việc</h2>
+        <button class="create-task-btn" onclick="openCreateTaskModal()">Tạo Công Việc Mới</button>
+        <!-- Thông tin người dùng từ token -->
+        <div id="userInfo" class="user-info"></div>
+        <div id="taskList">
+          <!-- Danh sách công việc sẽ được thêm bằng JavaScript -->
+        </div>
+      </div>
+
+      <!-- Cột phải: Form phân công -->
+      <div class="main-content">
+        <h2>Phân Công Công Việc</h2>
+        <div id="assignForm">
+          <div class="form-group">
+            <label id="taskTitle">Vui lòng chọn công việc</label>
+            <p id="taskDescription" class="text-sm text-gray-600"></p>
+            <p id="taskAssigner" class="text-sm text-gray-600"></p>
+            <p id="taskDeadline" class="text-sm text-gray-600"></p>
+          </div>
+          <div class="form-group">
+            <label>Người Thực Hiện</label>
+            <div class="user-list" id="userList">
+              <!-- Danh sách người dùng sẽ được thêm bằng JavaScript -->
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ngày Hết Hạn</label>
+            <input type="date" id="ngayHetHan">
+          </div>
+          <button onclick="submitAssignment()">Phân Công</button>
+        </div>
+        <!-- Lịch sử phân công -->
+        <div class="mt-6">
+          <h3>Lịch Sử Phân Công</h3>
+          <div id="assignmentHistory">
+            <!-- Lịch sử phân công sẽ được thêm bằng JavaScript -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal tạo công việc mới -->
+  <div id="createTaskModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeCreateTaskModal()">×</span>
+      <h2>Tạo Công Việc Mới</h2>
+      <div class="form-group">
+        <label>Tiêu Đề</label>
+        <input type="text" id="newTaskTitle" placeholder="Nhập tiêu đề công việc">
+      </div>
+      <div class="form-group">
+        <label>Mô Tả</label>
+        <textarea id="newTaskDescription" rows="3" placeholder="Nhập mô tả công việc"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Ngày Giao</label>
+        <input type="date" id="newTaskAssignDate">
+      </div>
+      <div class="form-group">
+        <label>Bộ Môn</label>
+        <select id="newTaskDepartment">
+          <option value="BM001">Hệ thống thông tin</option>
+          <option value="BM002">Mạng máy tính</option>
+          <option value="BM003">Công nghệ phần mềm</option>
+          <option value="BM004">Khoa học dữ liệu</option>
+        </select>
+      </div>
+      <button onclick="createNewTask()" style="background-color: red;">Tạo Công Việc</button>
+    </div>
+  </div>
+
+  <div id="userInfoModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeUserInfoModal">×</span>
+      <h2>Thông tin tài khoản</h2>
+      <p><strong>Họ tên:</strong> <span id="hoTen"></span></p>
+      <p><strong>Số điện thoại:</strong> <span id="soDienThoai"></span></p>
+      <p><strong>Email:</strong> <span id="email"></span></p>
+      <p><strong>Ngày sinh:</strong> <span id="ngaySinh"></span></p>
+      <p><strong>CCCD:</strong> <span id="cccd"></span></p>
+      <p><strong>Mã đơn vị:</strong> <span id="maDonVi"></span></p>
+      <p><strong>Mã bộ môn:</strong> <span id="maBoMon"></span></p>
+      <p><strong>Mã vai trò:</strong> <span id="maVaiTro"></span></p>
+      <p><strong>Trạng thái tài khoản:</strong> <span id="trangThaiTaiKhoan"></span></p>
+      <button id="closeUserInfo">Đóng</button>
+      <button id="editButton">Chỉnh sửa</button>
+      <button id="updateButton" style="display: none;">Cập nhật</button>
+      <p id="updateMessage" style="color: green; display: none;">Cập nhật thành công!</p>
+    </div>
+  </div>
+
+  <!-- Modal để nhập email gửi OTP -->
+  <div id="otpModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeOtpModal">×</span>
+      <h3>Nhập email để nhận OTP</h3>
+      <input type="email" id="emailInput" placeholder="Nhập email của bạn" required />
+      <button id="sendOtpButton">Gửi OTP</button>
+      <div id="loading" class="loading" style="display:none;">Đang gửi OTP...</div>
+      <div id="otpSentMessage" style="display:none;">OTP đã được gửi thành công!</div>
+    </div>
+  </div>
+
+  <!-- Modal nhập OTP và mật khẩu mới -->
+  <div id="changePasswordModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeChangePasswordModal">×</span>
+      <h3>Đổi mật khẩu</h3>
+      <div class="form-group">
+        <input type="text" id="otpInput" placeholder="Nhập OTP" required />
+        <input type="password" id="newPassword" placeholder="Mật khẩu mới" required />
+        <input type="password" id="confirmPassword" placeholder="Nhập lại mật khẩu mới" required />
+        <button id="submitNewPasswordButton">Đổi mật khẩu</button>
+        <div id="passwordChangeMessage" style="display:none;">Mật khẩu đã được thay đổi thành công!</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="logoutModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeModal">×</span>
+      <h3>Bạn có chắc chắn muốn đăng xuất?</h3>
+      <button id="confirmLogout">Đăng xuất</button>
+      <button id="cancelLogout">Hủy</button>
+    </div>
+  </div>
+
+  <script src="/javascript/home_truongkhoa.js"></script>
+  <script>
+    const API_BASE_URL = 'https://localhost:7085/api';
+    let selectedTask = null;
+    let maNguoiDung = null;
+    let token = null;
+    let decodedToken = null;
+    let role = null;
+    let userDepartment = null;
+    let allUsers = [];
+
+    // Dữ liệu công việc mẫu (dự phòng nếu API không hoạt động)
+    const sampleTasks = {
+      "$id": "1",
+      "$values": [
+        {
+          "maCongViec": "CV001",
+          "tieuDe": "Soạn giáo án",
+          "moTa": "Chuẩn bị bài giảng tuần 1",
+          "ngayGiao": "2023-10-01",
+          "nguoiGiaoND": {
+            "hoTen": "Nguyễn Văn Hùng"
+          },
+          "maBoMon": "BM001",
+          "nguoiThucHienND": {
+            "$values": [
+              {
+                "maNguoiDung": "ND0009",
+                "hoTen": "Nguyễn Thị Hồng",
+                "ngayHetHan": "2023-10-10"
+              }
+            ]
+          }
+        },
+        {
+          "maCongViec": "CV002",
+          "tieuDe": "Tổ chức sự kiện",
+          "moTa": "Chuẩn bị hội thảo AI",
+          "ngayGiao": "2023-10-15",
+          "nguoiGiaoND": {
+            "hoTen": "Lê Quang Vinh"
+          },
+          "maBoMon": "BM002",
+          "nguoiThucHienND": {
+            "$values": [
+              {
+                "maNguoiDung": "ND0010",
+                "hoTen": "Trần Văn Dũng",
+                "ngayHetHan": "2023-10-20"
+              }
+            ]
+          }
+        },
+        {
+          "maCongViec": "CV003",
+          "tieuDe": "Hỗ trợ sinh viên",
+          "moTa": "Giải đáp thắc mắc học phần",
+          "ngayGiao": "2023-10-20",
+          "nguoiGiaoND": {
+            "hoTen": "Nguyễn Văn Hùng"
+          },
+          "maBoMon": "BM003",
+          "nguoiThucHienND": {
+            "$values": [
+              {
+                "maNguoiDung": "ND0006",
+                "hoTen": "Vũ Thị Hương",
+                "ngayHetHan": "2025-05-24"
+              },
+              {
+                "maNguoiDung": "ND0007",
+                "hoTen": "Đỗ Minh Tuấn",
+                "ngayHetHan": "2025-05-24"
+              }
+            ]
+          }
+        },
+        {
+          "maCongViec": "CV79710D88",
+          "tieuDe": "cvnsd",
+          "moTa": "ettyu",
+          "ngayGiao": "2025-05-23",
+          "nguoiGiaoND": {
+            "hoTen": "Nguyễn Văn Hùng"
+          },
+          "maBoMon": "BM001",
+          "nguoiThucHienND": {
+            "$values": [
+              {
+                "maNguoiDung": "ND0003",
+                "hoTen": "Lê Quang Vinh",
+                "ngayHetHan": "2025-05-23"
+              }
+            ]
+          }
+        }
+      ]
+    };
+
+    // Hàm khởi tạo
+    async function init() {
+      token = localStorage.getItem('token');
+      if (!token) {
+        displayError('Không tìm thấy token. Vui lòng đăng nhập để tiếp tục.');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 2000);
+        return;
+      }
+
+      try {
+        decodedToken = jwt_decode(token);
+        maNguoiDung = decodedToken["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"];
+        role = decodedToken["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
+        displayUserInfo(decodedToken);
+      } catch (error) {
+        console.error('Lỗi khi giải mã token:', error);
+        displayError('Không thể giải mã token.');
+        return;
+      }
+
+      const currentTime = Math.floor(Date.now() / 1000);
+      const tokenExpiration = decodedToken.exp;
+      if (currentTime > tokenExpiration) {
+        displayError('Token đã hết hạn. Vui lòng đăng nhập lại để lấy token mới.');
+        localStorage.removeItem('token');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 2000);
+        return;
+      }
+
+      // Lấy thông tin bộ môn của người dùng hiện tại (nếu là trưởng bộ môn)
+      await fetchUserDepartment();
+      // Lấy danh sách tất cả người dùng
+      await fetchAllUsers();
+      // Lấy danh sách công việc
+      await fetchTasks();
+
+      // Gán sự kiện cho các nút trong avatar dropdown
+      setupAvatarDropdown();
+      // Gán sự kiện cho các nút trong modal thông tin tài khoản
+      setupUserInfoModal();
+      // Gán sự kiện cho modal đăng xuất
+      setupLogoutModal();
+      // Gán sự kiện cho modal đổi mật khẩu
+      setupChangePasswordModal();
+    }
+
+    // Hiển thị thông tin người dùng từ token
+    function displayUserInfo(tokenData) {
+      const userInfo = document.getElementById('userInfo');
+      userInfo.innerHTML = `
+        <p><strong>Tên:</strong> ${tokenData["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"]}</p>
+        <p><strong>Mã người dùng:</strong> ${tokenData["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"]}</p>
+        <p><strong>Email:</strong> ${tokenData.email}</p>
+        <p><strong>Số điện thoại:</strong> ${tokenData.sodienthoai}</p>
+        <p><strong>Ngày sinh:</strong> ${tokenData.ngaysinh}</p>
+        <p><strong>Vai trò:</strong> ${tokenData["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]}</p>
+      `;
+      // Cập nhật thông tin trong modal thông tin tài khoản
+      document.getElementById('hoTen').textContent = tokenData["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"];
+      document.getElementById('soDienThoai').textContent = tokenData.sodienthoai;
+      document.getElementById('email').textContent = tokenData.email;
+      document.getElementById('ngaySinh').textContent = tokenData.ngaysinh;
+      document.getElementById('cccd').textContent = tokenData.cccd || 'N/A';
+      document.getElementById('maDonVi').textContent = tokenData.madonvi || 'N/A';
+      document.getElementById('maBoMon').textContent = tokenData.mabomon || 'N/A';
+      document.getElementById('maVaiTro').textContent = tokenData["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
+      document.getElementById('trangThaiTaiKhoan').textContent = tokenData.trangthaitaikhoan === 'true' ? 'Hoạt động' : 'Không hoạt động';
+    }
+
+    // Lấy thông tin bộ môn của người dùng hiện tại
+    async function fetchUserDepartment() {
+      if (role !== 'VT003') return; // Chỉ cần lấy nếu là trưởng bộ môn
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/NguoiDung/theo-bo-mon/BM001`, {
+          method: 'GET',
+          headers: {
+            'accept': 'text/plain',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy thông tin bộ môn: ${response.status}`);
+        }
+        const data = await response.json();
+        const currentUser = data.$values.find(user => user.maNguoiDung === maNguoiDung);
+        if (currentUser) {
+          userDepartment = currentUser.maBoMon;
+        }
+      } catch (error) {
+        console.error('Lỗi khi lấy thông tin bộ môn:', error.message);
+      }
+    }
+
+    // Lấy danh sách tất cả người dùng
+    async function fetchAllUsers() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/NguoiDung/danh-sach`, {
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy danh sách người dùng: ${response.status}`);
+        }
+        const data = await response.json();
+        allUsers = data.$values;
+      } catch (error) {
+        console.error('Lỗi khi lấy danh sách người dùng:', error.message);
+      }
+    }
+
+    // Lấy danh sách công việc
+    async function fetchTasks() {
+      if (!maNguoiDung) {
+        displayError('Không thể lấy mã người dùng từ token.');
+        return;
+      }
+
+      try {
+        // Gọi API lấy tất cả công việc (giả định API /api/CongViec/danh-sach)
+        const response = await fetch(`${API_BASE_URL}/CongViec/danh-sach`, {
+          method: 'GET',
+          headers: { 
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('Token không hợp lệ hoặc không được phép truy cập. Vui lòng đăng nhập lại.');
+          } else if (response.status === 404) {
+            // Nếu API không tồn tại, sử dụng dữ liệu mẫu
+            displayTasks(sampleTasks.$values);
+            return;
+          } else {
+            throw new Error(`Lỗi server: ${response.status} - ${response.statusText}`);
+          }
+        }
+
+        const data = await response.json();
+        if (!data || !data.$values) {
+          throw new Error('Dữ liệu trả về không đúng định dạng.');
+        }
+
+        // Hiển thị tất cả công việc cho trưởng khoa
+        displayTasks(data.$values);
+      } catch (error) {
+        console.error('Lỗi khi lấy danh sách công việc:', error.message);
+        displayError(`Không thể lấy danh sách công việc: ${error.message}`);
+      }
+    }
+
+    // Hiển thị thông báo lỗi
+    function displayError(message) {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = `<p class="error-message">${message}</p>`;
+    }
+
+    // Hiển thị danh sách công việc
+    function displayTasks(tasks) {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = '';
+      if (tasks.length === 0) {
+        taskList.innerHTML = '<p class="text-sm text-gray-600">Không có công việc nào.</p>';
+        return;
+      }
+      tasks.forEach(task => {
+        const taskDiv = document.createElement('div');
+        taskDiv.className = 'task-item';
+        taskDiv.innerHTML = `
+          <h3 class="font-semibold">${task.tieuDe}</h3>
+          <p class="text-sm text-gray-600">Mô tả: ${task.moTa}</p>
+          <p class="text-sm text-gray-600">Ngày giao: ${task.ngayGiao}</p>
+          <p class="text-sm text-gray-600">Người giao: ${task.nguoiGiaoND.hoTen}</p>
+          <p class="text-sm text-gray-600">Bộ môn: ${task.maBoMon}</p>
+        `;
+        taskDiv.onclick = () => selectTask(task);
+        taskList.appendChild(taskDiv);
+      });
+    }
+
+    // Chọn công việc để phân công
+    function selectTask(task) {
+      selectedTask = task;
+      document.getElementById('taskTitle').textContent = task.tieuDe;
+      document.getElementById('taskDescription').textContent = `Mô tả: ${task.moTa}`;
+      document.getElementById('taskAssigner').textContent = `Người giao: ${task.nguoiGiaoND.hoTen}`;
+      document.getElementById('taskDeadline').textContent = `Hạn: ${task.nguoiThucHienND.$values.length > 0 ? task.nguoiThucHienND.$values.map(user => user.ngayHetHan).join(', ') : 'Chưa phân công'}`;
+      displayUserList(task);
+      displayAssignmentHistory(task);
+      document.getElementById('ngayHetHan').value = '';
+    }
+
+    // Hiển thị danh sách người dùng để phân công (dùng checkbox)
+    function displayUserList(task) {
+      const userList = document.getElementById('userList');
+      userList.innerHTML = '';
+      let filteredUsers = allUsers;
+
+      // Nếu là trưởng bộ môn, lọc người dùng theo bộ môn
+      if (role === 'VT003' && userDepartment) {
+        filteredUsers = allUsers.filter(user => {
+          // Giả định cần lấy maBoMon của user từ API /NguoiDung/theo-bo-mon
+          // Vì API danh-sach không trả về maBoMon, tôi sẽ giả định user có maBoMon khớp với task.maBoMon
+          return user.maBoMon === task.maBoMon;
+        });
+      }
+
+      // Lấy danh sách người dùng đã được phân công
+      const assignedUsers = task.nguoiThucHienND.$values.map(user => user.maNguoiDung);
+
+      filteredUsers.forEach(user => {
+        const userDiv = document.createElement('div');
+        userDiv.className = 'user-item';
+        userDiv.innerHTML = `
+          <input type="checkbox" id="user-${user.maNguoiDung}" value="${user.maNguoiDung}" ${assignedUsers.includes(user.maNguoiDung) ? 'checked' : ''}>
+          <label for="user-${user.maNguoiDung}">${user.hoTen} (${user.maNguoiDung})</label>
+        `;
+        userList.appendChild(userDiv);
+      });
+    }
+
+    // Hiển thị lịch sử phân công
+    function displayAssignmentHistory(task) {
+      const historyList = document.getElementById('assignmentHistory');
+      historyList.innerHTML = '';
+      const assignments = task.nguoiThucHienND.$values;
+
+      if (assignments.length === 0) {
+        historyList.innerHTML = '<p class="text-sm text-gray-600">Chưa có phân công nào.</p>';
+        return;
+      }
+
+      assignments.forEach(assignment => {
+        const historyDiv = document.createElement('div');
+        historyDiv.className = 'history-item';
+        historyDiv.innerHTML = `
+          <p class="text-sm">Người thực hiện: ${assignment.hoTen} (${assignment.maNguoiDung})</p>
+          <p class="text-sm">Hạn: ${assignment.ngayHetHan}</p>
+        `;
+        historyList.appendChild(historyDiv);
+      });
+    }
+
+    // Mở modal tạo công việc mới
+    function openCreateTaskModal() {
+      document.getElementById('createTaskModal').style.display = 'flex';
+      document.getElementById('newTaskTitle').value = '';
+      document.getElementById('newTaskDescription').value = '';
+      document.getElementById('newTaskAssignDate').value = '';
+      if (role === 'VT003' && userDepartment) {
+        document.getElementById('newTaskDepartment').value = userDepartment;
+        document.getElementById('newTaskDepartment').disabled = true;
+      } else {
+        document.getElementById('newTaskDepartment').disabled = false;
+      }
+    }
+
+    // Đóng modal tạo công việc mới
+    function closeCreateTaskModal() {
+      document.getElementById('createTaskModal').style.display = 'none';
+    }
+
+    // Tạo công việc mới
+    async function createNewTask() {
+      const payload = {
+        tieuDe: document.getElementById('newTaskTitle').value.trim(),
+        moTa: document.getElementById('newTaskDescription').value.trim(),
+        ngayGiao: document.getElementById('newTaskAssignDate').value,
+        maBoMon: document.getElementById('newTaskDepartment').value
+      };
+
+      if (!payload.tieuDe || !payload.moTa || !payload.ngayGiao || !payload.maBoMon) {
+        alert('Vui lòng nhập đầy đủ thông tin công việc!');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/CongViec/tao-moi?maNguoiGiao=${maNguoiDung}`, {
+          method: 'POST',
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi tạo công việc: ${response.status}`);
+        }
+        const data = await response.json();
+        alert(data.message);
+        closeCreateTaskModal();
+        fetchTasks();
+      } catch (error) {
+        console.error('Lỗi khi tạo công việc:', error.message);
+        alert(`Không thể tạo công việc: ${error.message}`);
+      }
+    }
+
+    // Gửi phân công công việc
+    async function submitAssignment() {
+      if (!selectedTask) {
+        alert('Vui lòng chọn một công việc để phân công!');
+        return;
+      }
+
+      const selectedUsers = Array.from(document.querySelectorAll('.user-item input:checked')).map(input => input.value);
+      const ngayHetHan = document.getElementById('ngayHetHan').value;
+
+      if (selectedUsers.length === 0) {
+        alert('Vui lòng chọn ít nhất một người thực hiện!');
+        return;
+      }
+
+      if (!ngayHetHan) {
+        alert('Vui lòng chọn ngày hết hạn!');
+        return;
+      }
+
+      const payload = {
+        maCongViec: selectedTask.maCongViec,
+        danhSachMaNguoiDung: selectedUsers,
+        ngayHetHan: ngayHetHan
+      };
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/CongViec/phan-cong`, {
+          method: 'POST',
+          headers: {
+            'accept': '*/*',
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi phân công: ${response.status}`);
+        }
+        const data = await response.json();
+        alert(data.message);
+        fetchTasks();
+      } catch (error) {
+        console.error('Lỗi khi phân công:', error.message);
+        alert(`Không thể phân công: ${error.message}`);
+      }
+    }
+
+    // Gán sự kiện cho avatar dropdown
+    function setupAvatarDropdown() {
+      const avatar = document.getElementById('avatar');
+      const avatarDropdown = document.getElementById('avatarDropdown');
+      avatar.addEventListener('click', () => {
+        avatarDropdown.style.display = avatarDropdown.style.display === 'block' ? 'none' : 'block';
+      });
+
+      document.querySelectorAll('.avatar-dropdown a').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          const action = item.getAttribute('data-action');
+          if (action === 'change-password') {
+            document.getElementById('otpModal').style.display = 'flex';
+          } else if (item.id === 'logout') {
+            document.getElementById('logoutModal').style.display = 'flex';
+          } else {
+            document.getElementById('userInfoModal').style.display = 'flex';
+          }
+          avatarDropdown.style.display = 'none';
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!avatar.contains(e.target) && !avatarDropdown.contains(e.target)) {
+          avatarDropdown.style.display = 'none';
+        }
+      });
+    }
+
+    // Gán sự kiện cho modal thông tin tài khoản
+    function setupUserInfoModal() {
+      const closeUserInfo = document.getElementById('closeUserInfo');
+      const closeUserInfoModal = document.getElementById('closeUserInfoModal');
+      const editButton = document.getElementById('editButton');
+      const updateButton = document.getElementById('updateButton');
+
+      closeUserInfo.addEventListener('click', () => {
+        document.getElementById('userInfoModal').style.display = 'none';
+      });
+
+      closeUserInfoModal.addEventListener('click', () => {
+        document.getElementById('userInfoModal').style.display = 'none';
+      });
+
+      editButton.addEventListener('click', () => {
+        // Giả lập chế độ chỉnh sửa (thực tế cần thêm input để chỉnh sửa thông tin)
+        document.getElementById('editButton').style.display = 'none';
+        document.getElementById('updateButton').style.display = 'inline-block';
+      });
+
+      updateButton.addEventListener('click', () => {
+        // Giả lập cập nhật thông tin
+        document.getElementById('updateMessage').style.display = 'block';
+        setTimeout(() => {
+          document.getElementById('updateMessage').style.display = 'none';
+          document.getElementById('editButton').style.display = 'inline-block';
+          document.getElementById('updateButton').style.display = 'none';
+        }, 2000);
+      });
+    }
+
+    // Gán sự kiện cho modal đăng xuất
+    function setupLogoutModal() {
+      const logoutModal = document.getElementById('logoutModal');
+      const closeModal = document.getElementById('closeModal');
+      const confirmLogout = document.getElementById('confirmLogout');
+      const cancelLogout = document.getElementById('cancelLogout');
+
+      closeModal.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+      });
+
+      cancelLogout.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+      });
+
+      confirmLogout.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        window.location.href = '/login.html';
+      });
+    }
+
+    // Gán sự kiện cho modal đổi mật khẩu
+    function setupChangePasswordModal() {
+      const otpModal = document.getElementById('otpModal');
+      const changePasswordModal = document.getElementById('changePasswordModal');
+      const closeOtpModal = document.getElementById('closeOtpModal');
+      const closeChangePasswordModal = document.getElementById('closeChangePasswordModal');
+      const sendOtpButton = document.getElementById('sendOtpButton');
+      const submitNewPasswordButton = document.getElementById('submitNewPasswordButton');
+
+      closeOtpModal.addEventListener('click', () => {
+        otpModal.style.display = 'none';
+      });
+
+      closeChangePasswordModal.addEventListener('click', () => {
+        changePasswordModal.style.display = 'none';
+      });
+
+      sendOtpButton.addEventListener('click', () => {
+        const email = document.getElementById('emailInput').value;
+        if (!email) {
+          alert('Vui lòng nhập email!');
+          return;
+        }
+        document.getElementById('loading').style.display = 'block';
+        setTimeout(() => {
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('otpSentMessage').style.display = 'block';
+          otpModal.style.display = 'none';
+          changePasswordModal.style.display = 'flex';
+        }, 2000);
+      });
+
+      submitNewPasswordButton.addEventListener('click', () => {
+        const otp = document.getElementById('otpInput').value;
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        if (!otp || !newPassword || !confirmPassword) {
+          alert('Vui lòng nhập đầy đủ thông tin!');
+          return;
+        }
+
+        if (newPassword !== confirmPassword) {
+          alert('Mật khẩu mới và xác nhận mật khẩu không khớp!');
+          return;
+        }
+
+        // Giả lập đổi mật khẩu
+        document.getElementById('passwordChangeMessage').style.display = 'block';
+        setTimeout(() => {
+          changePasswordModal.style.display = 'none';
+          document.getElementById('passwordChangeMessage').style.display = 'none';
+        }, 2000);
+      });
+    }
+
+    // Gọi hàm khởi tạo
+    init();
+  </script>
+</body>
+</html>

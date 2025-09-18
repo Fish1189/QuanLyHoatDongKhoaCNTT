@@ -1,0 +1,16 @@
+# Ignore build folders
+bin/
+obj/
+.vs/
+
+# Ignore database files
+*.mdf
+*.ldf
+*.bak
+
+# Ignore user settings
+*.user
+*.suo
+
+# Ignore entire wwwroot folder
+/wwwroot/

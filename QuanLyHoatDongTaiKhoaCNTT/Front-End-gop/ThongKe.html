@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Thống Kê Công Việc - Giáo Vụ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/jwt-decode@3.1.2/build/jwt-decode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #f5f7fa;
+      display: flex;
+      min-height: 100vh;
+      color: #333;
+      font-size: 16px;
+    }
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background-color: #1e3a8a;
+      color: white;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo img {
+      height: 40px;
+    }
+    .logo span {
+      font-size: 1.3rem;
+      font-weight: 500;
+    }
+    .avatar-container {
+      position: relative;
+    }
+    .avatar {
+      height: 40px;
+      width: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid #fff;
+    }
+    .avatar-dropdown {
+      display: none;
+      position: absolute;
+      top: 50px;
+      right: 0;
+      background-color: white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      border-radius: 8px;
+      z-index: 1;
+      min-width: 160px;
+    }
+    .avatar-dropdown ul {
+      list-style: none;
+      padding: 8px 0;
+    }
+    .avatar-dropdown li {
+      padding: 10px 20px;
+    }
+    .avatar-dropdown li a {
+      text-decoration: none;
+      color: #374151;
+      font-size: 1rem;
+    }
+    .avatar-dropdown li a:hover {
+      color: #1e3a8a;
+      background-color: #f5f7fa;
+      display: block;
+    }
+    .sidebar {
+      position: fixed;
+      top: 60px;
+      left: 0;
+      width: 220px;
+      height: calc(100vh - 60px);
+      background-color: #111827;
+      color: white;
+      padding-top: 20px;
+      box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+    }
+    .sidebar ul {
+      list-style: none;
+      padding: 0;
+    }
+    .sidebar li {
+      padding: 15px 25px;
+    }
+    .sidebar li a {
+      color: #d1d5db;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.1rem;
+    }
+    .sidebar li a:hover {
+      background-color: #1f2937;
+      border-radius: 6px;
+      color: #fff;
+    }
+    .main-content {
+      margin-left: 220px;
+      margin-top: 60px;
+      padding: 30px;
+      width: calc(100% - 220px);
+      background-color: #f5f7fa;
+    }
+    .content-section {
+      display: grid;
+      gap: 30px;
+    }
+    .card {
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 25px;
+    }
+    .card h2 {
+      font-size: 1.6rem;
+      font-weight: 500;
+      color: #1e3a8a;
+      margin-bottom: 20px;
+    }
+    .report-section {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+    .report-card {
+      background-color: #f9fafb;
+      padding: 20px;
+      border-radius: 8px;
+      flex: 1;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      min-width: 200px;
+    }
+    .report-card h4 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: #4b5563;
+    }
+    .report-card p {
+      font-size: 1.8rem;
+      font-weight: 500;
+      color: #1e3a8a;
+    }
+    .stats-row {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .stats-table-container {
+      flex: 1;
+      min-width: 350px;
+    }
+    .chart-container {
+      flex: 1;
+      padding: 15px;
+      background-color: #f9fafb;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      min-width: 350px;
+    }
+    @media (max-width: 768px) {
+      .chart-container {
+        height: 320px;
+      }
+      .chart-container canvas {
+        height: 100% !important;
+      }
+    }
+    @media (min-width: 769px) and (max-width: 1200px) {
+      .chart-container {
+        height: 380px;
+      }
+      .chart-container canvas {
+        height: 100% !important;
+      }
+    }
+    @media (min-width: 1201px) {
+      .chart-container {
+        height: 450px;
+      }
+      .chart-container canvas {
+        height: 100% !important;
+      }
+    }
+    .filter-section {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+    .filter-section label {
+      font-weight: 500;
+      color: #4b5563;
+      font-size: 1.1rem;
+      margin-right: 8px;
+    }
+    .filter-section select, .filter-section input {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 1rem;
+      background-color: #fff;
+      color: #374151;
+      min-width: 140px;
+    }
+    .filter-section button {
+      padding: 8px 20px;
+      background-color: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background-color 0.2s;
+    }
+    .filter-section button:hover {
+      background-color: #2563eb;
+    }
+    .stats-table, .task-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      background-color: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .stats-table th, .stats-table td, .task-table th, .task-table td {
+      padding: 15px 20px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 1.1rem;
+    }
+    .stats-table th, .task-table th {
+      background-color: #f3f4f6;
+      font-weight: 500;
+      color: #4b5563;
+    }
+    .stats-table td, .task-table td {
+      color: #374151;
+    }
+    .stats-table tr:hover, .task-table tr:hover {
+      background-color: #f9fafb;
+    }
+    .task-actions button {
+      padding: 8px 15px;
+      font-size: 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      border: none;
+      background-color: #10b981;
+      color: white;
+      transition: background-color 0.2s;
+    }
+    .task-actions .detail-btn:hover {
+      background-color: #059669;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background-color: #fff;
+      padding: 25px;
+      border-radius: 10px;
+      width: 600px;
+      max-width: 90%;
+      position: relative;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .modal-content .close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #6b7280;
+    }
+    .modal-content h2 {
+      font-size: 1.8rem;
+      font-weight: 500;
+      color: #1e3a8a;
+      margin-bottom: 20px;
+    }
+    .modal-content h3 {
+      font-size: 1.4rem;
+      font-weight: 500;
+      color: #4b5563;
+      margin-top: 20px;
+      margin-bottom: 15px;
+    }
+    .modal-content p {
+      font-size: 1.1rem;
+      color: #374151;
+      margin: 8px 0;
+    }
+    .modal-content ul li {
+      font-size: 1.1rem;
+      color: #374151;
+      margin: 8px 0;
+    }
+    .task-details {
+      margin-top: 10px;
+      padding: 15px;
+      background-color: #f9fafb;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #4b5563;
+    }
+    .task-details p {
+      margin: 6px 0;
+    }
+    .error-message {
+      color: #ef4444;
+      font-size: 1rem;
+      margin-top: 15px;
+    }
+    .modal-content button {
+      width: 100%;
+      padding: 10px;
+      background-color: #6b7280;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: background-color 0.2s;
+      margin-top: 20px;
+    }
+    .modal-content button:hover {
+      background-color: #4b5563;
+    }
+    #confirmLogout {
+      background-color: #ef4444;
+    }
+    #confirmLogout:hover {
+      background-color: #dc2626;
+    }
+    #cancelLogout {
+      background-color: #6b7280;
+      margin-top: 10px;
+    }
+    #cancelLogout:hover {
+      background-color: #4b5563;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 500;
+      color: #1e3a8a;
+      margin-bottom: 25px;
+    }
+    .text-sm {
+      font-size: 1rem;
+    }
+    .text-gray-600 {
+      color: #4b5563;
+    }
+    .download-btn {
+      background-color: #10b981;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-size: 0.95rem;
+      display: inline-block;
+      transition: background-color 0.2s;
+    }
+    .download-btn:hover {
+      background-color: #059669;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo">
+      <img src="/img/logohuit.png" alt="Logo HUIT" />
+      <span>HUIT - Trường Đại Học Công Thương</span>
+    </div>
+    <div class="avatar-container">
+      <img src="/img/avatar.jpg" alt="Avatar" class="avatar" id="avatar"/>
+      <div class="avatar-dropdown" id="avatarDropdown">
+        <ul>
+          <li><a href="#">Thông tin tài khoản</a></li>
+          <li><a href="#" id="logout">Đăng xuất</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <ul>
+      <li><a href="#">🏠 Trang chủ</a></li>
+      <li><a href="#">📚 Khóa học</a></li>
+      <li><a href="#">📰 Tin tức</a></li>
+      <li><a href="#">📋 Báo cáo tiến độ</a></li>
+      <li><a href="#">📅 Quản lý công việc</a></li>
+      <li><a href="#">📊 Thống kê</a></li>
+      <li><a href="#">⚙️ Cài đặt</a></li>
+    </ul>
+  </aside>
+
+  <main class="main-content">
+    <div class="content-section">
+      <h1>Thống Kê Công Việc - Giáo Vụ</h1>
+      <!-- Thống kê tổng quan -->
+      <div class="card">
+        <h2>Thống Kê Tổng Quan</h2>
+        <div class="report-section" id="taskReport"></div>
+      </div>
+      <!-- Thống kê theo người thực hiện -->
+      <div class="card">
+        <h2>Thống Kê Theo Người Thực Hiện</h2>
+        <div class="stats-row">
+          <div class="stats-table-container">
+            <table class="stats-table" id="userStatsTable">
+              <thead>
+                <tr>
+                  <th>Mã Người Thực Hiện</th>
+                  <th>Tên Người Thực Hiện</th>
+                  <th>Số Công Việc</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="chart-container">
+            <canvas id="userStatsChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- Danh sách tất cả công việc với bộ lọc -->
+      <div class="card">
+        <h2>Tất Cả Công Việc</h2>
+        <div class="filter-section">
+          <div>
+            <label>Lọc theo trạng thái:</label>
+            <select id="statusFilter" onchange="filterAllTasks()">
+              <option value="all">Tất cả</option>
+              <option value="expired">Hết hạn</option>
+              <option value="in-progress">Đang làm</option>
+              <option value="completed">Hoàn thành</option>
+              <option value="unassigned">Chưa phân công</option>
+            </select>
+          </div>
+          <div>
+            <label>Tìm kiếm:</label>
+            <input type="text" id="searchInput" placeholder="Tìm theo tiêu đề hoặc người thực hiện" oninput="filterAllTasks()">
+          </div>
+          <div>
+            <label>Quý:</label>
+            <select id="quarterFilter" onchange="filterAllTasks()">
+              <option value="">Tất cả</option>
+              <option value="1">Quý 1</option>
+              <option value="2">Quý 2</option>
+              <option value="3">Quý 3</option>
+              <option value="4">Quý 4</option>
+            </select>
+          </div>
+          <div>
+            <label>Tháng:</label>
+            <select id="monthFilter" onchange="filterAllTasks()">
+              <option value="">Tất cả</option>
+              <option value="1">Tháng 1</option>
+              <option value="2">Tháng 2</option>
+              <option value="3">Tháng 3</option>
+              <option value="4">Tháng 4</option>
+              <option value="5">Tháng 5</option>
+              <option value="6">Tháng 6</option>
+              <option value="7">Tháng 7</option>
+              <option value="8">Tháng 8</option>
+              <option value="9">Tháng 9</option>
+              <option value="10">Tháng 10</option>
+              <option value="11">Tháng 11</option>
+              <option value="12">Tháng 12</option>
+            </select>
+          </div>
+          <div>
+            <label>Năm:</label>
+            <input type="number" id="yearFilter" value="2025" onchange="filterAllTasks()">
+          </div>
+          <div>
+            <label>Người Thực Hiện:</label>
+            <select id="assigneeFilter" onchange="filterAllTasks()">
+              <option value="">Tất cả</option>
+            </select>
+          </div>
+          <div>
+            <label>Lọc theo bộ môn:</label>
+            <select id="departmentFilter" onchange="filterAllTasks()">
+              <option value="">Tất cả</option>
+              <option value="BM001">Hệ thống thông tin</option>
+              <option value="BM002">Mạng máy tính</option>
+              <option value="BM003">Công nghệ phần mềm</option>
+              <option value="BM004">Khoa học dữ liệu</option>
+            </select>
+          </div>
+          <button class="export-btn" onclick="exportToExcel()">Xuất Excel</button>
+        </div>
+        <table class="task-table" id="allTaskList">
+          <thead>
+            <tr>
+              <th>Tiêu Đề</th>
+              <th>Mô Tả</th>
+              <th>Ngày Giao</th>
+              <th>Người Giao</th>
+              <th>Bộ Môn</th>
+              <th>Người Thực Hiện</th>
+              <th>Hành Động</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal xem chi tiết công việc -->
+  <div id="detailTaskModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeDetailTaskModal()">×</span>
+      <h2>Chi Tiết Công Việc</h2>
+      <p><strong>Mã Công Việc:</strong> <span id="detailTaskId"></span></p>
+      <p><strong>Tiêu Đề:</strong> <span id="detailTaskTitle"></span></p>
+      <p><strong>Mô Tả:</strong> <span id="detailTaskDescription"></span></p>
+      <p><strong>Ngày Giao:</strong> <span id="detailTaskAssignDate"></span></p>
+      <p><strong>Người Giao:</strong> <span id="detailTaskAssigner"></span></p>
+      <p><strong>Bộ Môn:</strong> <span id="detailTaskDepartment"></span></p>
+      <h3>Người Thực Hiện</h3>
+      <div id="detailTaskAssignees"></div>
+      <button onclick="closeDetailTaskModal()">Đóng</button>
+    </div>
+  </div>
+
+  <div id="logoutModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeModal">×</span>
+      <h3>Bạn có chắc chắn muốn đăng xuất?</h3>
+      <button id="confirmLogout">Đăng xuất</button>
+      <button id="cancelLogout">Hủy</button>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = 'https://localhost:7085/api';
+    let maNguoiDung = null;
+    let token = null;
+    let decodedToken = null;
+    let role = null;
+    let allTasks = [];
+    let allUsers = [];
+    let filteredTasks = [];
+
+    // Ngày hiện tại
+    const today = new Date('2025-06-23T10:30:00+07:00');
+
+    // Hàm khởi tạo
+    async function init() {
+      token = localStorage.getItem('token');
+      if (!token) {
+        displayError('Không tìm thấy token. Vui lòng đăng nhập để tiếp tục.');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 2000);
+        return;
+      }
+
+      try {
+        decodedToken = jwt_decode(token);
+        maNguoiDung = decodedToken["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"];
+        role = decodedToken["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"];
+      } catch (error) {
+        console.error('Lỗi khi giải mã token:', error);
+        displayError('Không thể giải mã token.');
+        return;
+      }
+
+      const currentTime = Math.floor(Date.now() / 1000);
+      const tokenExpiration = decodedToken.exp;
+      if (currentTime > tokenExpiration) {
+        displayError('Token đã hết hạn. Vui lòng đăng nhập lại để lấy token mới.');
+        localStorage.removeItem('token');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 2000);
+        return;
+      }
+
+      if (role !== 'VT002') {
+        displayError('Bạn không có quyền truy cập chức năng này.');
+        return;
+      }
+
+      await fetchAllUsers();
+      await fetchAllTasks();
+      displayTaskReport();
+      await fetchUserStats();
+      filterAllTasks();
+
+      setupAvatarDropdown();
+      setupLogoutModal();
+    }
+
+    // Lấy danh sách tất cả người dùng
+    async function fetchAllUsers() {
+      try {
+        const url = `${API_BASE_URL}/NguoiDung/danh-sach`;
+        console.log('Gọi API người dùng:', url);
+
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'accept': 'text/plain',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy danh sách người dùng: ${response.status} - ${await response.text()}`);
+        }
+        const data = await response.json();
+        if (!data || !data.$values) {
+          throw new Error('Dữ liệu người dùng không đúng định dạng.');
+        }
+        allUsers = data.$values;
+        console.log('Danh sách người dùng:', allUsers);
+
+        const assigneeFilter = document.getElementById('assigneeFilter');
+        allUsers.forEach(user => {
+          const option = document.createElement('option');
+          option.value = user.maNguoiDung;
+          option.textContent = `${user.hoTen} (${user.maNguoiDung})`;
+          assigneeFilter.appendChild(option);
+        });
+      } catch (error) {
+        console.error('Lỗi khi lấy danh sách người dùng:', error.message);
+        allUsers = [];
+      }
+    }
+
+    // Lấy danh sách tất cả công việc
+    async function fetchAllTasks() {
+      try {
+        const url = `${API_BASE_URL}/CongViec/danh-sach`;
+        console.log('Gọi API tất cả công việc:', url);
+
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: { 
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy danh sách công việc: ${response.status} - ${await response.text()}`);
+        }
+
+        const data = await response.json();
+        if (!data || !data.$values) {
+          throw new Error('Dữ liệu công việc không đúng định dạng.');
+        }
+
+        console.log('Dữ liệu tất cả công việc:', data.$values);
+        allTasks = data.$values;
+        filterAllTasks();
+      } catch (error) {
+        console.error('Lỗi khi lấy danh sách tất cả công việc:', error.message);
+        displayError(error.message);
+      }
+    }
+
+    // Hiển thị thống kê tổng quan
+    function displayTaskReport() {
+      const reportDiv = document.getElementById('taskReport');
+      const totalTasks = allTasks.length;
+      const expiredTasks = allTasks.filter(task => {
+        if (task && task.nguoiThucHienND && task.nguoiThucHienND.$values.length > 0) {
+          const latestDeadline = task.nguoiThucHienND.$values.reduce((max, user) => {
+            return new Date(user.ngayHetHan) > new Date(max) ? user.ngayHetHan : max;
+          }, task.nguoiThucHienND.$values[0].ngayHetHan);
+          return new Date(latestDeadline) < today;
+        }
+        return false;
+      }).length;
+      const inProgressTasks = allTasks.filter(task => {
+        if (task && task.nguoiThucHienND && task.nguoiThucHienND.$values.length > 0) {
+          const latestDeadline = task.nguoiThucHienND.$values.reduce((max, user) => {
+            return new Date(user.ngayHetHan) > new Date(max) ? user.ngayHetHan : max;
+          }, task.nguoiThucHienND.$values[0].ngayHetHan);
+          return new Date(latestDeadline) >= today;
+        }
+        return false;
+      }).length;
+      const completedTasks = allTasks.filter(task => 
+        task && task.chiTietCongViec && task.chiTietCongViec.$values.some(detail => detail.trangThai && detail.phanTramHoanThanh === 100)
+      ).length;
+      const unassignedTasks = allTasks.filter(task => task && task.nguoiThucHienND && task.nguoiThucHienND.$values.length === 0).length;
+
+      reportDiv.innerHTML = `
+        <div class="report-card">
+          <h4>Tổng số công việc</h4>
+          <p>${totalTasks}</p>
+        </div>
+        <div class="report-card">
+          <h4>Hết hạn</h4>
+          <p>${expiredTasks}</p>
+        </div>
+        <div class="report-card">
+          <h4>Đang làm</h4>
+          <p>${inProgressTasks}</p>
+        </div>
+        <div class="report-card">
+          <h4>Hoàn thành</h4>
+          <p>${completedTasks}</p>
+        </div>
+        <div class="report-card">
+          <h4>Chưa phân công</h4>
+          <p>${unassignedTasks}</p>
+        </div>
+      `;
+      reportDiv.style.display = 'flex';
+      reportDiv.style.gap = '15px';
+    }
+
+    // Lấy thống kê theo người thực hiện
+    async function fetchUserStats() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/CongViec/thong-ke/theo-nguoi-thuc-hien`, {
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy thống kê theo người thực hiện: ${response.status} - ${await response.text()}`);
+        }
+        const data = await response.json();
+        if (!data || !data.$values) {
+          throw new Error('Dữ liệu không đúng định dạng.');
+        }
+        console.log('Thống kê theo người thực hiện:', data.$values);
+
+        const userStatsBody = document.querySelector('#userStatsTable tbody');
+        userStatsBody.innerHTML = '';
+        if (data.$values.length === 0) {
+          userStatsBody.innerHTML = '<tr><td colspan="3" class="text-sm text-gray-600">Không có dữ liệu.</td></tr>';
+          return;
+        }
+        data.$values.forEach(user => {
+          const tr = document.createElement('tr');
+          const soCongViec = Math.floor(user.soCongViec || 0);
+          tr.innerHTML = `
+            <td>${user.maNguoiThucHien || 'Không xác định'}</td>
+            <td>${user.tenNguoiThucHien || 'Không xác định'}</td>
+            <td>${soCongViec}</td>
+          `;
+          userStatsBody.appendChild(tr);
+        });
+
+        const ctx = document.getElementById('userStatsChart').getContext('2d');
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: data.$values.map(user => user.tenNguoiThucHien || 'Không xác định'),
+            datasets: [{
+              label: 'Số lượng công việc',
+              data: data.$values.map(user => Math.floor(user.soCongViec || 0)),
+              backgroundColor: '#2563eb',
+              borderColor: '#1d4ed8',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Số lượng công việc',
+                  font: { size: 12 },
+                  color: '#4b5563'
+                },
+                ticks: { font: { size: 11 }, color: '#4b5563', stepSize: 1 }
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: 'Người thực hiện',
+                  font: { size: 12 },
+                  color: '#4b5563'
+                },
+                ticks: { font: { size: 11 }, color: '#4b5563' }
+              }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      } catch (error) {
+        console.error('Lỗi khi lấy thống kê theo người thực hiện:', error.message);
+        const userStatsBody = document.querySelector('#userStatsTable tbody');
+        userStatsBody.innerHTML = `<tr><td colspan="3" class="error-message">${error.message}</td></tr>`;
+      }
+    }
+
+    // Lọc danh sách tất cả công việc
+    function filterAllTasks() {
+      const status = document.getElementById('statusFilter').value;
+      const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+      const quarter = document.getElementById('quarterFilter').value;
+      const month = document.getElementById('monthFilter').value;
+      const year = document.getElementById('yearFilter').value;
+      const assignee = document.getElementById('assigneeFilter').value;
+      const department = document.getElementById('departmentFilter').value;
+
+      filteredTasks = allTasks || [];
+
+      // Lọc theo trạng thái
+      if (status === 'expired') {
+        filteredTasks = filteredTasks.filter(task => {
+          if (task && task.nguoiThucHienND && task.nguoiThucHienND.$values.length > 0) {
+            const latestDeadline = task.nguoiThucHienND.$values.reduce((max, user) => {
+              return new Date(user.ngayHetHan) > new Date(max) ? user.ngayHetHan : max;
+            }, task.nguoiThucHienND.$values[0].ngayHetHan);
+            return new Date(latestDeadline) < today;
+          }
+          return false;
+        });
+      } else if (status === 'in-progress') {
+        filteredTasks = filteredTasks.filter(task => {
+          if (task && task.nguoiThucHienND && task.nguoiThucHienND.$values.length > 0) {
+            const latestDeadline = task.nguoiThucHienND.$values.reduce((max, user) => {
+              return new Date(user.ngayHetHan) > new Date(max) ? user.ngayHetHan : max;
+            }, task.nguoiThucHienND.$values[0].ngayHetHan);
+            return new Date(latestDeadline) >= today;
+          }
+          return false;
+        });
+      } else if (status === 'completed') {
+        filteredTasks = filteredTasks.filter(task => 
+          task && task.chiTietCongViec && task.chiTietCongViec.$values.some(detail => detail.trangThai && detail.phanTramHoanThanh === 100)
+        );
+      } else if (status === 'unassigned') {
+        filteredTasks = filteredTasks.filter(task => task && task.nguoiThucHienND && task.nguoiThucHienND.$values.length === 0);
+      }
+
+      // Lọc theo tìm kiếm
+      if (searchQuery) {
+        filteredTasks = filteredTasks.filter(task => {
+          if (!task) return false;
+          const titleMatch = task.tieuDe && task.tieuDe.toLowerCase().includes(searchQuery);
+          const assigneeMatch = task.nguoiThucHienND && task.nguoiThucHienND.$values.some(user => 
+            user && (user.hoTen.toLowerCase().includes(searchQuery) || user.maNguoiDung.toLowerCase().includes(searchQuery))
+          );
+          return titleMatch || assigneeMatch;
+        });
+      }
+
+      // Lọc theo bộ môn
+      if (department) {
+        filteredTasks = filteredTasks.filter(task => task && task.maBoMon === department);
+      }
+
+      // Lọc theo quý
+      if (quarter) {
+        filteredTasks = filteredTasks.filter(task => {
+          if (!task || !task.ngayGiao) return false;
+          const taskDate = new Date(task.ngayGiao);
+          const taskQuarter = Math.floor((taskDate.getMonth() + 3) / 3);
+          return taskQuarter === parseInt(quarter);
+        });
+      }
+
+      // Lọc theo tháng
+      if (month) {
+        filteredTasks = filteredTasks.filter(task => {
+          if (!task || !task.ngayGiao) return false;
+          const taskDate = new Date(task.ngayGiao);
+          return (taskDate.getMonth() + 1) === parseInt(month);
+        });
+      }
+
+      // Lọc theo năm
+      if (year) {
+        filteredTasks = filteredTasks.filter(task => {
+          if (!task || !task.ngayGiao) return false;
+          const taskDate = new Date(task.ngayGiao);
+          return taskDate.getFullYear() === parseInt(year);
+        });
+      }
+
+      // Lọc theo người thực hiện
+      if (assignee) {
+        filteredTasks = filteredTasks.filter(task => {
+          if (!task || !task.nguoiThucHienND || !task.nguoiThucHienND.$values) return false;
+          return task.nguoiThucHienND.$values.some(user => user && user.maNguoiDung === assignee);
+        });
+      }
+
+      displayAllTasks(filteredTasks);
+    }
+
+    // Hiển thị danh sách tất cả công việc
+    function displayAllTasks(tasks) {
+      const taskListBody = document.querySelector('#allTaskList tbody');
+      taskListBody.innerHTML = '';
+      if (!tasks || tasks.length === 0) {
+        taskListBody.innerHTML = '<tr><td colspan="7" class="text-sm text-gray-600">Không có công việc nào.</td></tr>';
+        return;
+      }
+      tasks.forEach(task => {
+        if (!task) return;
+        const assignees = task.nguoiThucHienND && task.nguoiThucHienND.$values 
+          ? task.nguoiThucHienND.$values.map(user => user.hoTen).join(', ') || 'Chưa phân công'
+          : 'Chưa phân công';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${task.tieuDe || 'Không xác định'}</td>
+          <td>${task.moTa || 'Không xác định'}</td>
+          <td>${task.ngayGiao || 'Không xác định'}</td>
+          <td>${task.nguoiGiaoND && task.nguoiGiaoND.hoTen ? task.nguoiGiaoND.hoTen : 'Không xác định'}</td>
+          <td>${task.maBoMon || 'Không xác định'}</td>
+          <td>${assignees}</td>
+          <td class="task-actions">
+            <button class="detail-btn" onclick='fetchTaskDetails("${task.maCongViec}")'>Chi Tiết</button>
+          </td>
+        `;
+        taskListBody.appendChild(tr);
+      });
+    }
+
+    // Lấy chi tiết công việc từ API
+    async function fetchTaskDetails(maCongViec) {
+      try {
+        const url = `${API_BASE_URL}/CongViec/chi-tiet-day-du/${maCongViec}`;
+        console.log('Gọi API chi tiết công việc:', url);
+
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy chi tiết công việc: ${response.status} - ${await response.text()}`);
+        }
+        const task = await response.json();
+        if (!task) {
+          throw new Error('Không nhận được dữ liệu chi tiết công việc từ API.');
+        }
+        console.log('Chi tiết công việc:', task);
+        openDetailTaskModal(task);
+      } catch (error) {
+        console.error('Lỗi khi lấy chi tiết công việc:', error.message);
+        alert(`Không thể lấy chi tiết công việc: ${error.message}`);
+      }
+    }
+
+    // Lấy báo cáo tiến độ cho người dùng
+    async function fetchProgressReport(maNguoiDung, maCongViec) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/CongViec/theo-nguoi-dung/${maNguoiDung}`, {
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy báo cáo tiến độ: ${response.status}`);
+        }
+        const data = await response.json();
+        const tasks = data.$values || [];
+        const task = tasks.find(t => t.maCongViec === maCongViec);
+        return task ? task.chiTietCongViec.$values : [];
+      } catch (error) {
+        console.error(`Lỗi khi lấy báo cáo tiến độ cho ${maNguoiDung}:`, error.message);
+        return [];
+      }
+    }
+
+    // Mở modal xem chi tiết công việc
+    async function openDetailTaskModal(task) {
+      document.getElementById('detailTaskModal').style.display = 'flex';
+      document.getElementById('detailTaskId').textContent = task.maCongViec || 'Không xác định';
+      document.getElementById('detailTaskTitle').textContent = task.tieuDe || 'Không xác định';
+      document.getElementById('detailTaskDescription').textContent = task.moTa || 'Không xác định';
+      document.getElementById('detailTaskAssignDate').textContent = task.ngayGiao || 'Không xác định';
+      document.getElementById('detailTaskAssigner').textContent = task.nguoiGiaoND && task.nguoiGiaoND.hoTen ? task.nguoiGiaoND.hoTen : 'Không xác định';
+      document.getElementById('detailTaskDepartment').textContent = task.maBoMon || 'Không xác định';
+
+      const assigneesDiv = document.getElementById('detailTaskAssignees');
+      assigneesDiv.innerHTML = '';
+
+      if (task.nguoiThucHienND && task.nguoiThucHienND.$values && task.nguoiThucHienND.$values.length > 0) {
+        for (const user of task.nguoiThucHienND.$values) {
+          if (!user) continue;
+          const userSection = document.createElement('div');
+          userSection.innerHTML = `<p><strong>${user.hoTen || 'Không xác định'} (${user.maNguoiDung || 'Không xác định'})</strong> - Hạn: ${user.ngayHetHan || 'Không xác định'}</p>`;
+
+          const progressDetails = await fetchProgressReport(user.maNguoiDung, task.maCongViec);
+          const progressReport = document.createElement('div');
+          progressReport.className = 'task-details';
+
+          if (progressDetails.length > 0) {
+            progressDetails.forEach(detail => {
+              progressReport.innerHTML += `
+                <p><strong>Mã Chi Tiết:</strong> ${detail.maChiTietCongViec || 'Không xác định'}</p>
+                <p><strong>Trạng Thái:</strong> ${detail.trangThai ? 'Hoàn thành' : 'Chưa hoàn thành'}</p>
+                <p><strong>Tiến Độ:</strong> ${detail.tienDo || 'Không xác định'}</p>
+                <p><strong>Phần Trăm Hoàn Thành:</strong> ${detail.phanTramHoanThanh !== undefined ? detail.phanTramHoanThanh + '%' : 'Không xác định'}</p>
+                <p><strong>Giai Đoạn:</strong> ${detail.giaiDoan || 'Không xác định'}</p>
+                ${detail.duongDanFile ? `<p><strong>File:</strong> <a href="${API_BASE_URL}/tai-file/${detail.maChiTietCongViec}" class="download-btn" download>Tải ${detail.duongDanFile}</a></p>` : '<p><strong>File:</strong> Không có file</p>'}
+              `;
+            });
+          } else {
+            progressReport.innerHTML = '<p>Chưa có báo cáo tiến độ.</p>';
+          }
+
+          userSection.appendChild(progressReport);
+          assigneesDiv.appendChild(userSection);
+        }
+      } else {
+        assigneesDiv.innerHTML = '<p>Chưa có người thực hiện.</p>';
+      }
+    }
+
+    // Đóng modal xem chi tiết công việc
+    function closeDetailTaskModal() {
+      document.getElementById('detailTaskModal').style.display = 'none';
+    }
+
+    // Xuất file Excel
+    function exportToExcel() {
+      if (!filteredTasks || filteredTasks.length === 0) {
+        alert('Không có dữ liệu để xuất Excel.');
+        return;
+      }
+
+      try {
+        // Tạo tiêu đề động dựa trên bộ lọc
+        const status = document.getElementById('statusFilter').value;
+        const searchQuery = document.getElementById('searchInput').value;
+        const quarter = document.getElementById('quarterFilter').value;
+        const month = document.getElementById('monthFilter').value;
+        const year = document.getElementById('yearFilter').value;
+        const assignee = document.getElementById('assigneeFilter').value;
+        const department = document.getElementById('departmentFilter').value;
+
+        let titleParts = ['Danh sách công việc'];
+        if (status && status !== 'all') {
+          const statusLabels = {
+            'expired': 'hết hạn',
+            'in-progress': 'đang làm',
+            'completed': 'hoàn thành',
+            'unassigned': 'chưa phân công'
+          };
+          titleParts.push(statusLabels[status]);
+        }
+        if (searchQuery) {
+          titleParts.push(`tìm kiếm "${searchQuery}"`);
+        }
+        if (quarter) {
+          titleParts.push(`quý ${quarter}`);
+        }
+        if (month) {
+          titleParts.push(`tháng ${month}`);
+        }
+        if (year) {
+          titleParts.push(`năm ${year}`);
+        }
+        if (assignee) {
+          const user = allUsers.find(u => u.maNguoiDung === assignee);
+          titleParts.push(`của ${user ? user.hoTen : 'người thực hiện'}`);
+        }
+        if (department) {
+          const departmentLabels = {
+            'BM001': 'Hệ thống thông tin',
+            'BM002': 'Mạng máy tính',
+            'BM003': 'Công nghệ phần mềm',
+            'BM004': 'Khoa học dữ liệu'
+          };
+          titleParts.push(`bộ môn ${departmentLabels[department] || department}`);
+        }
+
+        const title = titleParts.join(' ');
+
+        // Chuẩn bị dữ liệu cho file Excel
+        const data = filteredTasks.map(task => {
+          const assignees = task.nguoiThucHienND && task.nguoiThucHienND.$values 
+            ? task.nguoiThucHienND.$values.map(user => user.hoTen).join(', ') || 'Chưa phân công'
+            : 'Chưa phân công';
+          const status = task.nguoiThucHienND && task.nguoiThucHienND.$values.length > 0
+            ? task.chiTietCongViec && task.chiTietCongViec.$values.some(detail => detail.trangThai && detail.phanTramHoanThanh === 100)
+              ? 'Hoàn thành'
+              : task.nguoiThucHienND.$values.reduce((max, user) => {
+                  return new Date(user.ngayHetHan) > new Date(max) ? user.ngayHetHan : max;
+                }, task.nguoiThucHienND.$values[0].ngayHetHan) < today
+                ? 'Hết hạn'
+                : 'Đang làm'
+            : 'Chưa phân công';
+
+          return {
+            'Mã Công Việc': task.maCongViec || 'Không xác định',
+            'Tiêu Đề': task.tieuDe || 'Không xác định',
+            'Mô Tả': task.moTa || 'Không xác định',
+            'Ngày Giao': task.ngayGiao || 'Không xác định',
+            'Người Giao': task.nguoiGiaoND && task.nguoiGiaoND.hoTen ? task.nguoiGiaoND.hoTen : 'Không xác định',
+            'Bộ Môn': task.maBoMon || 'Không xác định',
+            'Người Thực Hiện': assignees,
+            'Trạng Thái': status
+          };
+        });
+
+        // Tạo worksheet
+        const ws = XLSX.utils.json_to_sheet([]);
+        // Thêm tiêu đề vào hàng 1
+        XLSX.utils.sheet_add_aoa(ws, [[title]], { origin: 'A1' });
+        // Gộp ô cho tiêu đề (8 cột: A1 đến H1)
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+        // Thêm tiêu đề cột vào hàng 2
+        const headers = [
+          'Mã Công Việc',
+          'Tiêu Đề',
+          'Mô Tả',
+          'Ngày Giao',
+          'Người Giao',
+          'Bộ Môn',
+          'Người Thực Hiện',
+          'Trạng Thái'
+        ];
+        XLSX.utils.sheet_add_aoa(ws, [headers], { origin: 'A2' });
+        // Thêm dữ liệu bắt đầu từ hàng 3
+        XLSX.utils.sheet_add_json(ws, data, { origin: 'A3', skipHeader: true });
+
+        // Áp dụng định dạng in đậm cho tiêu đề cột
+        headers.forEach((_, index) => {
+          const cellRef = XLSX.utils.encode_cell({ r: 1, c: index });
+          if (!ws[cellRef]) ws[cellRef] = { v: headers[index] };
+          ws[cellRef].s = {
+            font: { bold: true }
+          };
+        });
+
+        // Tạo workbook
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'ThongKeCongViec');
+
+        // Chuyển workbook thành binary
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], { type: 'application/octet-stream' });
+
+        // Tải file
+        saveAs(blob, 'ThongKeCongViec.xlsx');
+      } catch (error) {
+        console.error('Lỗi khi xuất file Excel:', error);
+        alert(`Không thể xuất file Excel: ${error.message}`);
+      }
+    }
+
+    // Hiển thị thông báo lỗi
+    function displayError(message) {
+      const allTaskListBody = document.querySelector('#allTaskList tbody');
+      allTaskListBody.innerHTML = `<tr><td colspan="7" class="error-message">${message}</td></tr>`;
+    }
+
+    // Gán sự kiện cho avatar dropdown
+    function setupAvatarDropdown() {
+      const avatar = document.getElementById('avatar');
+      const avatarDropdown = document.getElementById('avatarDropdown');
+      avatar.addEventListener('click', () => {
+        avatarDropdown.style.display = avatarDropdown.style.display === 'block' ? 'none' : 'block';
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!avatar.contains(e.target) && !avatarDropdown.contains(e.target)) {
+          avatarDropdown.style.display = 'none';
+        }
+      });
+    }
+
+    // Gán sự kiện cho modal đăng xuất
+    function setupLogoutModal() {
+      const logoutLink = document.getElementById('logout');
+      const logoutModal = document.getElementById('logoutModal');
+      const closeModal = document.getElementById('closeModal');
+      const confirmLogout = document.getElementById('confirmLogout');
+      const cancelLogout = document.getElementById('cancelLogout');
+
+      logoutLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        logoutModal.style.display = 'flex';
+      });
+
+      closeModal.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+      });
+
+      cancelLogout.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+      });
+
+      confirmLogout.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        window.location.href = '/login.html';
+      });
+    }
+
+    // Gọi hàm khởi tạo
+    init();
+  </script>
+</body>
+</html>

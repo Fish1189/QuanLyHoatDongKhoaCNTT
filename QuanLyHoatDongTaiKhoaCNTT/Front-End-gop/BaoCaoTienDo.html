@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trang chủ giảng viên</title>
+  <link rel="stylesheet" href="/css/home_truongkhoa.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/jwt-decode@3.1.2/build/jwt-decode.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+    }
+    .progress-container {
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+    }
+    .progress-sidebar {
+      width: 40%;
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .progress-main-content {
+      width: 60%;
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .task-item {
+      background-color: #e6f0fa;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .task-item:hover {
+      background-color: #d1e0f3;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .history-table th, .history-table td {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid #e6e6e6;
+      font-size: 0.875rem;
+    }
+    .history-table th {
+      background-color: #f0f4f8;
+      font-weight: bold;
+      color: #1f2937;
+    }
+    .history-table td {
+      color: #4b5563;
+    }
+    .history-table tr:hover {
+      background-color: #f9fafb;
+    }
+    .history-table .actions {
+      display: flex;
+      gap: 5px;
+    }
+    .history-table .edit-btn, .history-table .delete-btn {
+      padding: 5px 10px;
+      font-size: 0.875rem;
+      border-radius: 4px;
+      cursor: pointer;
+      border: none;
+    }
+    .history-table .edit-btn {
+      background-color: #f59e0b;
+      color: white;
+    }
+    .history-table .edit-btn:hover {
+      background-color: #d97706;
+    }
+    .history-table .delete-btn {
+      background-color: #ef4444;
+      color: white;
+    }
+    .history-table .delete-btn:hover {
+      background-color: #dc2626;
+    }
+    .percentage-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .percentage-group input[type="range"] {
+      flex-grow: 1;
+    }
+    .percentage-group input[type="number"] {
+      width: 60px;
+      text-align: center;
+    }
+    .user-info {
+      background-color: #f0f4f8;
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+    .error-message {
+      color: red;
+      font-size: 0.875rem;
+      margin-top: 10px;
+    }
+    .file-note {
+      color: red;
+      font-size: 0.875rem;
+      margin-top: 5px;
+    }
+    button {
+      width: 100%;
+      padding: 8px;
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #1d4ed8;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+    h2 {
+      font-size: 1.125rem;
+      font-weight: bold;
+      margin-bottom: 1rem;
+    }
+    h3 {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .text-sm {
+      font-size: 0.875rem;
+    }
+    .text-gray-600 {
+      color: #4b5563;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <img src="/img/logohuit.png" alt="Logo HUIT" />
+      <span>HUIT - Trường Đại Học Công Thương</span>
+    </div>
+    <div class="avatar-container">
+      <img src="/img/avatar.jpg" alt="Avatar" class="avatar" id="avatar"/>
+      <div class="avatar-dropdown" id="avatarDropdown">
+        <ul>
+          <li><a href="#">Thông tin tài khoản</a></li>
+          <li><a href="#" id="logout">Đăng xuất</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <div class="hamburger" id="hamburger">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <ul>
+      <li><a href="#">🏠 Trang chủ</a></li>
+      <li><a href="#">📚 Khóa học</a></li>
+      <li><a href="#">📰 Tin tức</a></li>
+      <li><a href="#">📋 Báo cáo tiến độ</a></li>
+      <li><a href="#">⚙️ Cài đặt</a></li>
+    </ul>
+  </aside>
+
+  <main>
+    <h1>Báo Cáo Tiến Độ Công Việc</h1>
+    <div class="progress-container">
+      <!-- Cột trái: Danh sách công việc -->
+      <div class="progress-sidebar">
+        <h2>Danh Sách Công Việc</h2>
+        <!-- Thông tin người dùng từ token -->
+        <div id="userInfo" class="user-info"></div>
+        <div id="taskList">
+          <!-- Danh sách công việc sẽ được thêm bằng JavaScript -->
+        </div>
+      </div>
+
+      <!-- Cột phải: Báo cáo tiến độ -->
+      <div class="progress-main-content">
+        <h2>Báo Cáo Tiến Độ</h2>
+        <div id="progressForm">
+          <div class="form-group">
+            <label id="taskTitle">Vui lòng chọn công việc</label>
+            <p id="taskDescription" class="text-sm text-gray-600"></p>
+            <p id="taskAssigner" class="text-sm text-gray-600"></p>
+            <p id="taskDeadline" class="text-sm text-gray-600"></p>
+            <input type="hidden" id="maChiTietCongViec" value="">
+          </div>
+          <div class="form-group">
+            <label>Trạng Thái</label>
+            <select id="trangThai">
+              <option value="true">Hoàn thành</option>
+              <option value="false">Đang thực hiện</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tiến Độ</label>
+            <textarea id="tienDo" rows="4" placeholder="Mô tả tiến độ"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Phần Trăm Hoàn Thành</label>
+            <div class="percentage-group">
+              <input type="range" id="phanTramHoanThanhSlider" min="0" max="100" value="0">
+              <input type="number" id="phanTramHoanThanhInput" min="0" max="100" value="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Giai Đoạn</label>
+            <input type="text" id="giaiDoan" placeholder="Nhập giai đoạn (ví dụ: 1)" value="1">
+          </div>
+          <div class="form-group">
+            <label>Tập Tin Đính Kèm</label>
+            <input type="file" id="fileInput" accept=".pdf">
+            <p class="file-note">Lưu ý: Chỉ nhận tải lên file PDF.</p>
+          </div>
+          <button onclick="submitProgress()" id="submitButton">Cập Nhật Báo Cáo</button>
+        </div>
+
+        <!-- Lịch sử báo cáo -->
+        <div>
+          <h3>Lịch Sử Báo Cáo</h3>
+          <div id="historyList">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Mã chi tiết</th>
+                  <th>Trạng thái</th>
+                  <th>Tiến độ</th>
+                  <th>Phần trăm</th>
+                  <th>Giai đoạn</th>
+                  <th>Tập tin</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Dữ liệu sẽ được thêm bằng JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="logoutModal" class="modal">
+    <div class="modal-content">
+      <span class="close" id="closeModal">×</span>
+      <h3>Bạn có chắc chắn muốn đăng xuất?</h3>
+      <button id="confirmLogout">Đăng xuất</button>
+      <button id="cancelLogout">Hủy</button>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = 'https://localhost:7085/api/CongViec';
+    let selectedTask = null;
+    let maNguoiDung = null;
+    let token = null;
+    let decodedToken = null;
+    let isEditing = false;
+    const baseUrl = "https://localhost:7085";
+
+    // Hàm khởi tạo
+    async function init() {
+      token = localStorage.getItem('token');
+      if (!token) {
+        displayError('Không tìm thấy token. Vui lòng đăng nhập để tiếp tục.');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 2000);
+        return;
+      }
+
+      try {
+        decodedToken = jwt_decode(token);
+        maNguoiDung = decodedToken["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"];
+        displayUserInfo(decodedToken);
+      } catch (error) {
+        console.error('Lỗi khi giải mã token:', error);
+        displayError('Không thể giải mã token.');
+        return;
+      }
+
+      const currentTime = Math.floor(Date.now() / 1000);
+      const tokenExpiration = decodedToken.exp;
+      if (currentTime > tokenExpiration) {
+        displayError('Token đã hết hạn. Vui lòng đăng nhập lại để lấy token mới.');
+        localStorage.removeItem('token');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 2000);
+        return;
+      }
+
+      await fetchTasks();
+
+      // Gán sự kiện cho modal đăng xuất
+      setupLogoutModal();
+
+      // Đồng bộ giữa slider và input number
+      const slider = document.getElementById('phanTramHoanThanhSlider');
+      const input = document.getElementById('phanTramHoanThanhInput');
+      slider.addEventListener('input', () => {
+        input.value = slider.value;
+      });
+      input.addEventListener('input', () => {
+        let value = parseInt(input.value);
+        if (isNaN(value) || value < 0) value = 0;
+        if (value > 100) value = 100;
+        slider.value = value;
+        input.value = value;
+      });
+
+      // Gán sự kiện cho select trangThai
+      const trangThaiSelect = document.getElementById('trangThai');
+      trangThaiSelect.addEventListener('change', function() {
+        if (this.value === "true") {
+          slider.value = 100;
+          input.value = 100;
+        }
+      });
+    }
+
+    // Hiển thị thông tin người dùng từ token
+    function displayUserInfo(tokenData) {
+      const userInfo = document.getElementById('userInfo');
+      userInfo.innerHTML = `
+        <p><strong>Tên:</strong> ${tokenData["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"]}</p>
+        <p><strong>Mã người dùng:</strong> ${tokenData["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"]}</p>
+        <p><strong>Email:</strong> ${tokenData.email}</p>
+        <p><strong>Số điện thoại:</strong> ${tokenData.sodienthoai}</p>
+        <p><strong>Ngày sinh:</strong> ${tokenData.ngaysinh}</p>
+        <p><strong>Vai trò:</strong> ${tokenData["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]}</p>
+      `;
+    }
+
+    // Lấy danh sách công việc được phân công
+    async function fetchTasks() {
+      if (!maNguoiDung) {
+        displayError('Không thể lấy mã người dùng từ token.');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/theo-nguoi-dung/${maNguoiDung}`, {
+          method: 'GET',
+          headers: { 
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('Token không hợp lệ hoặc không được phép truy cập. Vui lòng đăng nhập lại.');
+          } else if (response.status === 404) {
+            throw new Error('Không tìm thấy công việc cho người dùng này.');
+          } else {
+            throw new Error(`Lỗi server: ${response.status} - ${response.statusText}`);
+          }
+        }
+
+        const data = await response.json();
+        if (!data || !data.$values) {
+          throw new Error('Dữ liệu trả về không đúng định dạng.');
+        }
+
+        displayTasks(data.$values);
+      } catch (error) {
+        console.error('Lỗi khi lấy danh sách công việc:', error.message);
+        displayError(`Không thể lấy danh sách công việc: ${error.message}`);
+      }
+    }
+
+    // Hiển thị thông báo lỗi
+    function displayError(message) {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = `<p class="error-message">${message}</p>`;
+    }
+
+    // Hiển thị danh sách công việc
+    function displayTasks(tasks) {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = '';
+      if (tasks.length === 0) {
+        taskList.innerHTML = '<p class="text-sm text-gray-600">Không có công việc nào được phân công.</p>';
+        return;
+      }
+      tasks.forEach(task => {
+        const isAssignedToUser = task.nguoiThucHienND?.$values?.some(user => user.maNguoiDung === maNguoiDung);
+        if (!isAssignedToUser) return;
+
+        const taskDiv = document.createElement('div');
+        taskDiv.className = 'task-item';
+        taskDiv.innerHTML = `
+          <h3 class="font-semibold">${task.tieuDe}</h3>
+          <p class="text-sm text-gray-600">Mô tả: ${task.moTa}</p>
+          <p class="text-sm text-gray-600">Ngày giao: ${task.ngayGiao}</p>
+          <p class="text-sm text-gray-600">Người giao: ${task.nguoiGiaoND.hoTen}</p>
+        `;
+        taskDiv.onclick = () => selectTask(task);
+        taskList.appendChild(taskDiv);
+      });
+    }
+
+    // Chọn công việc để báo cáo
+    async function selectTask(task) {
+      selectedTask = task;
+      document.getElementById('taskTitle').textContent = task.tieuDe;
+      document.getElementById('taskDescription').textContent = `Mô tả: ${task.moTa}`;
+      document.getElementById('taskAssigner').textContent = `Người giao: ${task.nguoiGiaoND.hoTen} ${task.nguoiGiao}`;
+      document.getElementById('taskDeadline').textContent = `Hạn: ${task.nguoiThucHienND.$values.find(user => user.maNguoiDung === maNguoiDung)?.ngayHetHan || 'Không xác định'}`;
+      resetForm();
+      await fetchProgressHistory(task.maCongViec);
+    }
+
+    // Kiểm tra công việc có hết hạn không
+    function isTaskExpired(deadline) {
+      const currentTime = new Date();
+      const deadlineTime = new Date(deadline);
+      return currentTime > deadlineTime;
+    }
+
+    // Lấy lịch sử báo cáo theo mã công việc
+    async function fetchProgressHistory(maCongViec) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/bao-cao-tien-do/${maCongViec}`, {
+          method: 'GET',
+          headers: {
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Lỗi khi lấy lịch sử báo cáo: ${response.status} - ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        displayHistory(data.$values || []);
+      } catch (error) {
+        console.error('Lỗi khi lấy lịch sử báo cáo:', error.message);
+        displayError(`Không thể lấy lịch sử báo cáo: ${error.message}`);
+      }
+    }
+
+    // Hiển thị lịch sử báo cáo dạng bảng
+    function displayHistory(history) {
+      const historyTableBody = document.getElementById('historyTableBody');
+      historyTableBody.innerHTML = '';
+      if (!selectedTask) {
+        historyTableBody.innerHTML = '<tr><td colspan="7" class="text-sm text-gray-600">Không có lịch sử báo cáo.</td></tr>';
+        return;
+      }
+
+      const deadline = selectedTask.nguoiThucHienND.$values.find(user => user.maNguoiDung === maNguoiDung)?.ngayHetHan;
+      const taskExpired = isTaskExpired(deadline);
+
+      if (history.length === 0) {
+        historyTableBody.innerHTML = '<tr><td colspan="7" class="text-sm text-gray-600">Không có lịch sử báo cáo.</td></tr>';
+        return;
+      }
+
+      history.forEach(item => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${item.maChiTietCongViec}</td>
+          <td>${item.trangThai ? 'Hoàn thành' : 'Đang thực hiện'}</td>
+          <td>${item.tienDo}</td>
+          <td>${item.phanTramHoanThanh}%</td>
+          <td>${item.giaiDoan}</td>
+          <td>${
+            item.duongDanFile
+              ? `<a href="${baseUrl}${item.duongDanFile}" target="_blank">${item.duongDanFile.split('/').pop()}</a>`
+              : 'Không có'
+          }</td>
+          <td>
+            ${!taskExpired ? `
+              <div class="actions">
+                <button class="edit-btn" onclick="editProgress('${item.maChiTietCongViec}', ${item.trangThai}, '${item.tienDo}', ${item.phanTramHoanThanh}, '${item.giaiDoan}')">Chỉnh sửa</button>
+                <button class="delete-btn" onclick="deleteProgress('${item.maChiTietCongViec}')">Xóa</button>
+              </div>
+            ` : ''}
+          </td>
+        `;
+        historyTableBody.appendChild(row);
+      });
+    }
+
+    // Chỉnh sửa báo cáo
+    function editProgress(maChiTietCongViec, trangThai, tienDo, phanTramHoanThanh, giaiDoan) {
+      isEditing = true;
+      document.getElementById('maChiTietCongViec').value = maChiTietCongViec;
+      document.getElementById('trangThai').value = trangThai.toString();
+      document.getElementById('tienDo').value = tienDo;
+      document.getElementById('phanTramHoanThanhSlider').value = phanTramHoanThanh;
+      document.getElementById('phanTramHoanThanhInput').value = phanTramHoanThanh;
+      document.getElementById('giaiDoan').value = giaiDoan;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('submitButton').textContent = 'Lưu Chỉnh Sửa';
+    }
+
+    // Xóa báo cáo
+    async function deleteProgress(maChiTietCongViec) {
+      if (!confirm('Bạn có chắc chắn muốn xóa báo cáo này?')) return;
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/bao-cao-tien-do/${maChiTietCongViec}`, {
+          method: 'DELETE',
+          headers: {
+            'accept': '*/*',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`Lỗi khi xóa báo cáo: ${response.status} - ${response.statusText}`);
+        }
+        const data = await response.json();
+        alert(data.message);
+        fetchProgressHistory(selectedTask.maCongViec);
+      } catch (error) {
+        console.error('Lỗi khi xóa báo cáo:', error.message);
+        alert(error.message);
+      }
+    }
+
+    // Reset form sau khi chọn công việc
+    function resetForm() {
+      isEditing = false;
+      document.getElementById('maChiTietCongViec').value = '';
+      document.getElementById('trangThai').value = 'false';
+      document.getElementById('tienDo').value = '';
+      document.getElementById('phanTramHoanThanhSlider').value = 0;
+      document.getElementById('phanTramHoanThanhInput').value = 0;
+      document.getElementById('giaiDoan').value = '1';
+      document.getElementById('fileInput').value = '';
+      document.getElementById('submitButton').textContent = 'Cập Nhật Báo Cáo';
+    }
+
+    // Gửi báo cáo tiến độ (tạo mới hoặc chỉnh sửa)
+    async function submitProgress() {
+      if (!selectedTask) {
+        alert('Vui lòng chọn một công việc để báo cáo!');
+        return;
+      }
+
+      const giaiDoanValue = document.getElementById('giaiDoan').value.trim();
+      if (!giaiDoanValue) {
+        alert('Vui lòng nhập giai đoạn!');
+        return;
+      }
+
+      const trangThai = document.getElementById('trangThai').value === 'true';
+      let phanTramHoanThanh = parseInt(document.getElementById('phanTramHoanThanhInput').value);
+      const tienDo = document.getElementById('tienDo').value.trim();
+      const fileInput = document.getElementById('fileInput').files[0];
+
+      if (trangThai) {
+        phanTramHoanThanh = 100;
+        document.getElementById('phanTramHoanThanhSlider').value = 100;
+        document.getElementById('phanTramHoanThanhInput').value = 100;
+      }
+
+      const formData = new FormData();
+      formData.append('MaCongViec', selectedTask.maCongViec);
+      formData.append('TrangThai', trangThai);
+      formData.append('TienDo', tienDo);
+      formData.append('PhanTramHoanThanh', phanTramHoanThanh);
+      formData.append('GiaiDoan', giaiDoanValue);
+      if (fileInput) {
+        formData.append('FileDinhKem', fileInput);
+      }
+
+      try {
+        if (isEditing) {
+          // Gửi yêu cầu PUT để chỉnh sửa báo cáo (giả sử API hỗ trợ, nếu không thì thông báo lỗi)
+          alert('Chức năng chỉnh sửa chưa được hỗ trợ bởi API.');
+          resetForm();
+          return;
+        } else {
+          // Gửi yêu cầu POST để tạo báo cáo mới
+          const response = await fetch(`${API_BASE_URL}/bao-cao-tien-do`, {
+            method: 'POST',
+            headers: {
+              'accept': '*/*',
+              'Authorization': `Bearer ${token}`
+            },
+            body: formData
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(`Lỗi khi gửi báo cáo: ${response.status} - ${errorData.message || response.statusText}`);
+          }
+
+          const data = await response.json();
+          alert(data.message);
+        }
+        resetForm();
+        fetchProgressHistory(selectedTask.maCongViec);
+      } catch (error) {
+        console.error('Lỗi:', error.message);
+        alert(error.message);
+      }
+    }
+
+    // Gán sự kiện cho modal đăng xuất
+    function setupLogoutModal() {
+      const logoutLink = document.getElementById('logout');
+      const logoutModal = document.getElementById('logoutModal');
+      const closeModal = document.getElementById('closeModal');
+      const confirmLogout = document.getElementById('confirmLogout');
+      const cancelLogout = document.getElementById('cancelLogout');
+
+      logoutLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        logoutModal.style.display = 'flex';
+      });
+
+      closeModal.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+      });
+
+      cancelLogout.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+      });
+
+      confirmLogout.addEventListener('click', () => {
+        localStorage.removeItem('token');
+        window.location.href = '/login.html';
+      });
+    }
+
+    // Gọi hàm khởi tạo
+    init();
+  </script>
+</body>
+</html>

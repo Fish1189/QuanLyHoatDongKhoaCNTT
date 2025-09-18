@@ -1,0 +1,6 @@
+@Web_QL_HoatDong_Khoa_CNTT_HostAddress = http://localhost:5263
+
+GET {{Web_QL_HoatDong_Khoa_CNTT_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
